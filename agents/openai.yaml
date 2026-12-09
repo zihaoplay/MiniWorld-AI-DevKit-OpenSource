@@ -1,0 +1,4 @@
+interface:
+  display_name: "MiniWorld 3.0 Dev Suite"
+  short_description: "迷你世界 3.0 离线全栈开发包：UI/Lua脚本、3D硬表面枪械双态开镜、生物道具与资源中心商业化上架"
+  default_prompt: "请基于 miniworld-dev-suite 工具包检查当前地图或资产目录，并严格遵守关图锁、MiniBinV2 0..10 内联协议与真引擎校验红线开始执行。"

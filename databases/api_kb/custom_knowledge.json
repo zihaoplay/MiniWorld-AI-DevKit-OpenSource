@@ -1,0 +1,62 @@
+[
+  {
+    "id": "MW30_CUSTOM_Script_ThreadWait",
+    "module": "Script",
+    "kind": "api",
+    "method": "self:ThreadWait",
+    "desc": "阻塞等待指定秒数后再继续执行后面的动作与代码（3.0组件脚本协程阻塞等待/休眠函数）",
+    "params": "sec:number 等待时长（单位：秒，支持小数如 0.1、0.25、1、2、30）",
+    "ret": "无（当前协程挂起阻塞，时间到后自动恢复执行下一行代码）",
+    "example": "function Script:OnStart()\n    print(\"开始执行\")\n    self:ThreadWait(2) -- 阻塞等待2秒后执行后面的动作\n    print(\"2秒后继续执行\")\nend\n\n-- 常见场景：刚创建对象后稍作等待再寻路/播放动作\n-- self:ThreadWait(0.2)",
+    "keywords": "等待指定时间后执行后面的动作, 阻塞函数, 阻塞等待, 等待几秒, 延迟执行, 延时执行, 休眠, sleep, wait, ThreadWait, 协程等待, 暂停执行, 过几秒再执行, 同步等待",
+    "applies_to": "所有 3.0 UGC 组件脚本 (self:ThreadWait)",
+    "title": "self:ThreadWait（Script）— 阻塞等待指定秒数后再继续执行后面的动作与代码（3.0组件脚本协程阻塞等待/休眠函数）",
+    "content": "self:ThreadWait\n参数及类型：\nsec:number 等待时长（单位：秒，支持小数如 0.1、0.25、1、2、30）\n返回值及类型：\n无（当前协程挂起阻塞，时间到后自动恢复执行下一行代码）\n该方法的主要作用：阻塞等待指定秒数后再继续执行后面的动作与代码（3.0组件脚本协程阻塞等待/休眠函数）\n具体使用案例如下：\n\nfunction Script:OnStart()\n    print(\"开始执行\")\n    self:ThreadWait(2) -- 阻塞等待2秒后执行后面的动作\n    print(\"2秒后继续执行\")\nend\n\n-- 常见场景：刚创建对象后稍作等待再寻路/播放动作\n-- self:ThreadWait(0.2)",
+    "methods": [
+      "self:ThreadWait",
+      "ThreadWait",
+      "Script:ThreadWait"
+    ],
+    "updated_at": "2026-12-02 15:59:40"
+  },
+  {
+    "id": "MW30_CUSTOM_Script_DoTaskInTime",
+    "module": "Script",
+    "kind": "api",
+    "method": "self:DoTaskInTime",
+    "desc": "非阻塞一次性延迟定时器：指定秒数后异步执行回调函数一次（不阻塞后续代码）",
+    "params": "fn:function 到期执行的回调函数；delaySec:number 延迟秒数",
+    "ret": "task:userdata 定时器任务对象（支持 task:Cancel() 取消）",
+    "example": "-- 启动一次性定时器，5秒后执行1次（非阻塞）\nself:DoTaskInTime(function()\n    print(\"5秒后定时器执行\")\nend, 5)",
+    "keywords": "非阻塞延迟执行, 一次性定时器, 延迟回调, 几秒后执行函数, setTimeout, DoTaskInTime, 延时任务",
+    "applies_to": "所有 3.0 UGC 组件脚本 (self:DoTaskInTime)",
+    "title": "self:DoTaskInTime（Script）— 非阻塞一次性延迟定时器：指定秒数后异步执行回调函数一次（不阻塞后续代码）",
+    "content": "self:DoTaskInTime\n参数及类型：\nfn:function 到期执行的回调函数；delaySec:number 延迟秒数\n返回值及类型：\ntask:userdata 定时器任务对象（支持 task:Cancel() 取消）\n该方法的主要作用：非阻塞一次性延迟定时器：指定秒数后异步执行回调函数一次（不阻塞后续代码）\n具体使用案例如下：\n\n-- 启动一次性定时器，5秒后执行1次（非阻塞）\nself:DoTaskInTime(function()\n    print(\"5秒后定时器执行\")\nend, 5)",
+    "methods": [
+      "self:DoTaskInTime",
+      "DoTaskInTime",
+      "Script:DoTaskInTime"
+    ],
+    "updated_at": "2026-12-02 15:59:40"
+  },
+  {
+    "id": "MW30_CUSTOM_Script_DoPeriodicTask",
+    "module": "Script",
+    "kind": "api",
+    "method": "self:DoPeriodicTask",
+    "desc": "非阻塞循环周期定时器：每隔指定秒数重复执行回调函数（支持初始延迟、执行次数与暂停/恢复/取消）",
+    "params": "fn:function 回调函数；intervalSec:number 执行间隔秒数；initialDelaySec:number 首次延迟秒数；repeatCount:number|nil 重复次数（不填默认无限次）",
+    "ret": "task:userdata 周期定时器对象（支持 task:Pause() / task:Resume() / task:Cancel()）",
+    "example": "-- 5秒后开始执行，每3秒执行1次，共执行10次（第4参不填则无限循环）\nlocal task = self:DoPeriodicTask(self.OnPeriodicTask, 3, 5, 10)\n-- task:Pause()  -- 暂停\n-- task:Resume() -- 恢复\n-- task:Cancel() -- 取消",
+    "keywords": "循环定时器, 周期执行, 每隔几秒执行一次, setInterval, DoPeriodicTask, 暂停定时器, 恢复定时器, 取消定时器, 轮询任务",
+    "applies_to": "所有 3.0 UGC 组件脚本 (self:DoPeriodicTask)",
+    "title": "self:DoPeriodicTask（Script）— 非阻塞循环周期定时器：每隔指定秒数重复执行回调函数（支持初始延迟、执行次数与暂停/恢复/取消）",
+    "content": "self:DoPeriodicTask\n参数及类型：\nfn:function 回调函数；intervalSec:number 执行间隔秒数；initialDelaySec:number 首次延迟秒数；repeatCount:number|nil 重复次数（不填默认无限次）\n返回值及类型：\ntask:userdata 周期定时器对象（支持 task:Pause() / task:Resume() / task:Cancel()）\n该方法的主要作用：非阻塞循环周期定时器：每隔指定秒数重复执行回调函数（支持初始延迟、执行次数与暂停/恢复/取消）\n具体使用案例如下：\n\n-- 5秒后开始执行，每3秒执行1次，共执行10次（第4参不填则无限循环）\nlocal task = self:DoPeriodicTask(self.OnPeriodicTask, 3, 5, 10)\n-- task:Pause()  -- 暂停\n-- task:Resume() -- 恢复\n-- task:Cancel() -- 取消",
+    "methods": [
+      "self:DoPeriodicTask",
+      "DoPeriodicTask",
+      "Script:DoPeriodicTask"
+    ],
+    "updated_at": "2026-12-02 15:59:40"
+  }
+]

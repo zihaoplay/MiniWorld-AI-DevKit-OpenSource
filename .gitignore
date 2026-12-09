@@ -1,0 +1,26 @@
+# Private API keys & local environment configs (NEVER COMMIT)
+.env
+kb_config.json
+**/kb_config.json
+*secret*
+*credential*
+
+# Ephemeral query caches & search image outputs
+**/query_vec_cache.json
+**/query_cache.json
+**/vec_cache.json
+**/embed_cache.json
+**/search_results/
+
+# Python / OS / Editor
+__pycache__/
+*.py[cod]
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Local game paths / scratch / extracted game textures
+local_assets/
+_backup_*/
+scratch/

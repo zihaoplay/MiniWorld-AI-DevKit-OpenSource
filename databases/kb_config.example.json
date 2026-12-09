@@ -1,0 +1,5 @@
+{
+  "ark_endpoint": "https://ark.cn-beijing.volces.com/api/v3/embeddings/multimodal",
+  "ark_model": "doubao-embedding-vision-251215",
+  "ark_api_key": ""
+}

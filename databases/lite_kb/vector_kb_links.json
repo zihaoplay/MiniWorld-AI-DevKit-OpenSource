@@ -1,0 +1,12 @@
+{
+  "api_vector_kb": "../api_kb",
+  "exp_vector_kb": "../exp_kb",
+  "asset_kbs": {
+    "mob": "../asset_kbs/mob",
+    "item": "../asset_kbs/item",
+    "ui": "../asset_kbs/ui",
+    "block": "../asset_kbs/block"
+  },
+  "ark_config_template": "../kb_config.example.json",
+  "ark_config_local_gitignored": "../kb_config.json"
+}

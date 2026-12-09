@@ -1,0 +1,14 @@
+{
+  "model": "doubao-embedding-vision-251215",
+  "dim": 2048,
+  "count": 30,
+  "categories": {
+    "script_closure": 2,
+    "binary_protocol": 8,
+    "ui_rendering": 6,
+    "lua_runtime": 4,
+    "custom_assets": 8,
+    "architecture_3d": 2
+  },
+  "updated_at": "2026-12-09 00:07:28"
+}
