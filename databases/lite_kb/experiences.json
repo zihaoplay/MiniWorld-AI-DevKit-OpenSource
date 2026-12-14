@@ -167,7 +167,7 @@
     "title": "离线写盘前必须核查 GameApp.log 确认地图已退回大厅，防止内存旧态回写覆盖",
     "symptom": "明明离线写入了新 UI 或脚本，结果打开游戏或者退出重进后修改全消失了，文件变回旧内容。",
     "root_cause": "迷你世界客户端打开目标地图时，会在内存中持有 UI、脚本与资源列表副本；若客户端未退回大厅就修改磁盘文件，客户端退出保存时会用旧内存覆盖磁盘。",
-    "solution": "每次写盘前自动读取 %MINIWORLD_LAUNCHER_DIR%\\GameApp.log，断言最后一次 Release Sandbox System End! 的行号严格大于最后一次 World::World::create 的行号；备份一律存放在地图目录外部（如 <REPO_ROOT>\\...\\backup_*），写入采用 .tmp + os.replace 原子替换，写完巡检地图目录确保零 .tmp/.bak 残留。",
+    "solution": "每次写盘前自动读取 D:\\miniworldLauncher\\GameApp.log，断言最后一次 Release Sandbox System End! 的行号严格大于最后一次 World::World::create 的行号；备份一律存放在地图目录外部（如 <WORKSPACE>/...\\backup_*），写入采用 .tmp + os.replace 原子替换，写完巡检地图目录确保零 .tmp/.bak 残留。",
     "prevention": "把 GameApp.log 顺序校验写成部署脚本的第 0 步硬前置断言，不通过直接中止写盘。",
     "tags": [
       "GameApp.log",
@@ -299,7 +299,7 @@
     "title": "离线建筑摆放楼梯/半砖/门等复杂方块必须遵循实测位域规范，禁止猜方向码",
     "symptom": "离线生成的别墅或宫殿中，楼梯朝向混乱、倒置飞檐翻错边、上下半砖无法堆叠在同一格或朝向异常。",
     "root_cause": "迷你世界 3.0 的楼梯（8 方向 + 正反 + 内外转角）与半砖（上下半格 + 同格双拼堆叠 + 朝向）在区块数据里使用精确的元数据位域编码，而非简单 0..3 顺序。",
-    "solution": "直接复用从复杂官方地图 12345678901234 逆向验证并文档化的 <REPO_ROOT>\\miniworld_arch_sdk\\arch_codec.py 与《迷你世界3.0建筑方块数据结构完全指南.md》中的标准编码函数。",
+    "solution": "直接复用从复杂官方地图 12345678901234 逆向验证并文档化的 <WORKSPACE>/miniworld_arch_sdk\\arch_codec.py 与《迷你世界3.0建筑方块数据结构完全指南.md》中的标准编码函数。",
     "prevention": "任何新增复杂方块类型前，先从真实玩家地图采样对应坐标并解码其完整 blockId + data 位域，再纳入 arch_codec.py。",
     "tags": [
       "楼梯",
@@ -319,7 +319,7 @@
     "title": "离线造建筑先通过四大资产向量库看清真实方块贴图，再用真实贴图 3D 渲染器审图后写盘",
     "symptom": "仅凭方块文字名选材搭出来的建筑色彩冲突、材质比例怪异，写进地图后才发现屋顶和墙面不搭。",
     "root_cause": "迷你世界方块名称与实际纹理视觉差异大，纯色色块预览也无法反映砖缝、琉璃瓦、木纹的真实观感。",
-    "solution": "1) 使用 databases/asset_kbs\\search_assets.py 检索四大 2048 维多模态向量库（方块 3414 / 道具 3909 / UI图片 2063 / 生物 567）并输出大图矩阵选材；2) 搭完体素结构后用真实贴图 3D 渲染器 voxel_tex_renderer.py 生成多角度预览图，经 read_file 审查调优后再写盘。",
+    "solution": "1) 使用 <WORKSPACE>/miniworld_asset_kbs\\search_assets.py 检索四大 2048 维多模态向量库（方块 3414 / 道具 3909 / UI图片 2063 / 生物 567）并输出大图矩阵选材；2) 搭完体素结构后用真实贴图 3D 渲染器 voxel_tex_renderer.py 生成多角度预览图，经 read_file 审查调优后再写盘。",
     "prevention": "严格遵守“向量检索看贴图选材 -> 建模 -> 真实贴图渲染审图 -> 写盘回读”四步闭环。",
     "tags": [
       "向量库",
@@ -337,7 +337,7 @@
     "title": "所有 Lua 脚本写盘前必须在游戏真引擎 lua51.dll 上跑通全量静态校验与交互闭环测试",
     "symptom": "脚本表面看不出语法错误，但进游戏后因 local 函数定义顺序靠后（attempt to call global nil）、拼错 UI 元件 ID 或规则边界漏洞而崩溃。",
     "root_cause": "Lua 5.1 词法作用域要求 local function 必须定义在调用点之前；UI 结构一改动（增删容器）元件尾号就会偏移；手写复杂游戏逻辑易有隐蔽边界 bug。",
-    "solution": "每次修改 UI 或 Lua 后，立即用 Python ctypes 加载游戏原装 %MINIWORLD_LAUNCHER_DIR%\\lua51.dll 运行自动化测试套：1) 生产源码 Script 表静态检查；2) 对照最新 ui_<UIID>.json 校验全部 CustomUI 调用的 EID 100% 合法；3) 真实协程模拟点击交互 + 规则单测 + 耗时压测。",
+    "solution": "每次修改 UI 或 Lua 后，立即用 Python ctypes 加载游戏原装 D:\\miniworldLauncher\\lua51.dll 运行自动化测试套：1) 生产源码 Script 表静态检查；2) 对照最新 ui_<UIID>.json 校验全部 CustomUI 调用的 EID 100% 合法；3) 真实协程模拟点击交互 + 规则单测 + 耗时压测。",
     "prevention": "严禁跳过 lua51.dll 验收直接写盘；任何 UI 结构变更后第一时间重跑 build -> 更新 Lua EID -> 跑通 test_*_vm.py -> 再部署。",
     "tags": [
       "lua51.dll",
@@ -435,7 +435,7 @@
     "title": "迷你世界 3.0 离线造自定义生物（r1_*）完整 5+1 文件闭环与 allocatedids.json 置换协议",
     "symptom": "仅在 ugc/scene/prefabs/monster/ 写入 .uprefab 后，地图资源库看不到新生物、找不到运行时 mobDef 整数 ID、或打开地图报错/崩溃。",
     "root_cause": "自定义生物由 5 个核心注册文件 + 1 个场景文件联动：1) monster/<RID>.uprefab（注意 root.instanceid 必须是 64 位整数 4294967335+，绝不能填字符串 RID）；2) monster/<RID>.png_（200x200 缩略图）；3) ugc/scene/allocatedids.json（全文件 XOR 0xAF + 88B 文件头 + 12 块置换 + MiniBinV2，维护 monsterAllocId 并分配 1000001+N）；4) string/38_0.t 与 38_1.t（elkR 编码 <RID>?n 与 fileStrNum）；5) resourceList.data（Type=7, pType=1, FolderIdx=29, 精确 fSize）；6) 可选 MapDefault.uscene（scene.children 存 JSON 字符串，nodeType=mob, mobDef=分配整数 ID, desc.json 不含 dependIds）。此外自定义 FBX 模型需填 UGCGameObject_s_<id> 与完整 t=53 dependIds，官方模型直接填 mob_<id> 且无需 t=53。",
-    "solution": "直接调用 sdk/creature_sdk.py 的 build_creature_uprefab 与 register_creature_to_map 执行原子 5+1 闭环注册与全量回读校验。",
+    "solution": "直接调用 <WORKSPACE>/miniworld_creature_sdk/creature_sdk.py 的 build_creature_uprefab 与 register_creature_to_map 执行原子 5+1 闭环注册与全量回读校验。",
     "prevention": "离线创建或修改自定义生物时严禁漏改 allocatedids.json、string/38_*.t 或写错 root.instanceid 类型；写前必查 GameApp.log 确认地图已关闭并外部备份。",
     "tags": [
       "离线造生物",
@@ -457,7 +457,7 @@
     "title": "迷你世界 3.0 离线造自定义枪械（r2_*）5文件闭环与 Model.anchorMeshGroup 双模式 3D 组件挂载协议",
     "symptom": "离线构造自定义枪械时不知道 3D 瞄具/消音器/弹匣/枪托如何挂装到枪身上、挂上去后不显示或缺少依赖、或不知原生自定义道具如何注册到地图资源库与运行时 ID。",
     "root_cause": "1) 自定义枪械是 classType=7、copyid=10105、prefabType=2、type=7 的 r2_* .uprefab，核心由 ItemEdit + Model + GunEdit 三大组件构成，root.instanceid 必为整数且 instanceparam={meshtype:11, objtype:7}；2) 3D 枪械组件全部挂载在 Model.anchorMeshGroup 数组中，支持两种模式：骨骼点模式(boneName=d_sight1/d_sight2/d_muzzle/d_mag1/d_stock)与通用枪械锚点模式(boneName='' + gunAnchorPoint=1014，任意静态/骨骼上传 FBX 均可用 UGCGameObject_s_<id> 直接挂装)；3) 现代 3.0 原生枪械 desc.json.dependIds 必须同时包含主枪身与全部 anchorMeshGroup 配件的 t=53 依赖串、图标/准星 t=20、子弹 t=52；4) 原生 5 文件闭环为 ugc/scene/prefabs/item/<RID>.uprefab + <RID>.png_ + allocatedids.json(itemAllocId, 千万级 10000001+N，自动兼容 12/14 块置换) + string/38_0.t & 38_1.t(与生物共用38号表) + resourceList.data(Type=7, pType=2, FolderIdx=119, strict_c_int10=True, 精确 fSize)。",
-    "solution": "直接使用 sdk/gun_sdk.py 的 make_anchor_part + build_gun_uprefab + register_item_to_map（内置 7 大枪型预设 ar/smg/pistol/sniper/shotgun/rpg/bullpup、自动依赖装配与 GameApp.log 关图校验）。",
+    "solution": "直接使用 <WORKSPACE>/miniworld_gun_sdk/gun_sdk.py 的 make_anchor_part + build_gun_uprefab + register_item_to_map（内置 7 大枪型预设 ar/smg/pistol/sniper/shotgun/rpg/bullpup、自动依赖装配与 GameApp.log 关图校验）。",
     "prevention": "离线造枪前必须先校验 GameApp.log 确认地图已关闭；严禁把 root.instanceid 写成字符串或遗漏 anchorMeshGroup 配件的 t=53 依赖串。",
     "tags": [
       "离线造枪",
@@ -532,7 +532,7 @@
     "title": "迷你世界 3.0 自定义装备/投射物/工具/杂物全类型离线开发协议与 EquipEdit.parts 避坑铁律",
     "symptom": "离线构造自定义装备、投射物、工具/近战武器或杂物时，不清楚 copyid/triggerType/组件栈/FolderIdx 差异，或挂载自定义 3D 装备部件后缩放与偏移不生效、装备无法穿戴进角色栏。",
     "root_cause": "1) 四类常规自定义道具在 v8.0 引擎中共享同一套 5 文件原子注册闭环（.uprefab + .png_ + allocatedids.json + string/38_0&1.t + resourceList.data），FolderIdx 统一为 39（枪械为 119），但 copyid/triggerType 与组件栈严格区分：装备(10114/9: ItemEdit+Model+EquipEdit+DurabilityEdit)、投射物(10103/12: ItemEdit+Model+ProjectileEdit)、工具近战(10101/10: ItemEdit+Model+ToolEdit+DurabilityEdit)、杂物(10100/7: ItemEdit+Model)。2) 官方测试装备样本的 EquipEdit.parts[] 内带 canbesimple:true，若挂载自研 3D 模型（UGCGameObject_s_*）时保留该字段会导致引擎跳过自定义 position/rotation/scale；3) EquipEdit.slotType 中 0=头盔、1=胸甲、2=护腿/胸挂、3=靴子、4=披风/背包为原版 5 大通用槽，6/7 为 v8.0 默认/扩展槽。",
-    "solution": "统一使用 <REPO_ROOT>\\miniworld_item_sdk\\item_sdk.py 的四个构造器（build_equip_uprefab / build_projectile_uprefab / build_tool_uprefab / build_misc_uprefab）与 register_custom_item + verify_item_in_map。装备穿戴 3D 部件一律用 make_equip_part(...)（自动省略 canbesimple:true 并提取 dependIds），标准生存地图装备优先用 slotType=0..4（胸甲=1, 头盔=0, 护腿=2, 靴子=3, 披风=4）；手雷类投射物典型配置为 attackType=1(splash)/2(explosion), damageType=4(fire), physxSwitch=True, triggerCondition=4, triggerDelay=1.5；近战工具需同步写入 ToolEdit 与 DurabilityEdit 两处耐久与修复字段。",
+    "solution": "统一使用 <WORKSPACE>/miniworld_item_sdk\\item_sdk.py 的四个构造器（build_equip_uprefab / build_projectile_uprefab / build_tool_uprefab / build_misc_uprefab）与 register_custom_item + verify_item_in_map。装备穿戴 3D 部件一律用 make_equip_part(...)（自动省略 canbesimple:true 并提取 dependIds），标准生存地图装备优先用 slotType=0..4（胸甲=1, 头盔=0, 护腿=2, 靴子=3, 披风=4）；手雷类投射物典型配置为 attackType=1(splash)/2(explosion), damageType=4(fire), physxSwitch=True, triggerCondition=4, triggerDelay=1.5；近战工具需同步写入 ToolEdit 与 DurabilityEdit 两处耐久与修复字段。",
     "prevention": "严禁手拼道具 JSON 或遗漏 resourceList.data 的 FolderIdx=39 与精确 fSize；写盘前强制校验 GameApp.log 关图锁，写盘后跑 verify_item_in_map 全量回读校验。",
     "tags": [
       "自定义道具",
@@ -587,7 +587,7 @@
     "symptom": "Blender 同套规则导出的多条骨骼动画 FBX（idle/reload/shoot/sprint）导入迷你世界后，部分枪械在开火或换弹时突然斜横在胸前（误播 sprint 或 reload），硬编码 gunFire=1002 / gunReloadPhase2=1001 只能蒙对其中几把。",
     "root_cause": "迷你世界 FBX 导入器编译多条 NLA 骨骼动画时并不按字母序或文件内固定顺序编号 1000..1003，而是按编辑器异步完成顺序输出 MiniRes_01 编译缓存（例如 MP5SD 编译出 shoot=1000, reload=1001, sprint=1002, idle=1003，而 Vector 编译出 reload=1000, sprint=1001, idle=1002, shoot=1003）。",
     "solution": "从 %APPDATA%\\miniworddata110\\sandbox\\asset\\upload\\ 中按 resourceList.data 模型 createTime 时间窗筛选 <32KB 且头魔数为 MiniRes\\x00\\x00\\x00\\x01\\x00 的编译缓存，按 (st_ctime_ns, st_mtime_ns) 升序依次对应 1000/1001/1002/1003；对 Raw[16:] 逐字节异或 owner_uin ASCII 并 LZ4 解压，在骨骼动画魔数 94 cb 97 8a 后直接读出动作名后缀，动态匹配填入 gunFire / gunFireLastBullet / gunReloadPhase2 / gunReloadPhase2Empty。",
-    "prevention": "任何包含 2 条及以上动画轨道的自研 3D 枪械/道具 FBX 一律禁止硬编码 1000..1003，必须在装配脚本中通过 sandbox/asset/upload MiniRes 缓存解包动态映射（参考 TacticalArsenal_Pro/scripts/assemble_tactical_arsenal.py 的 resolve_compiled_anim_slots）。",
+    "prevention": "四槽只是示例。五动作和时间戳相同的场景优先用 map-clips，参见 EXP_COLLECTION_ANIMATION_ORDER。任何包含 2 条及以上动画轨道的自研 3D 枪械/道具 FBX 一律禁止硬编码 1000..1003，必须在装配脚本中通过 sandbox/asset/upload MiniRes 缓存解包动态映射（参考 TacticalArsenal_Pro/scripts/assemble_tactical_arsenal.py 的 resolve_compiled_anim_slots）。",
     "tags": [
       "FBX动画槽位",
       "1000 1001 1002 1003",
@@ -632,7 +632,7 @@
     "symptom": "普通镂空倍镜虽可在开镜时不遮挡视野，但腰射状态下镜框为空洞无玻璃光学反光质感，且无法使用游戏原生的炫酷专属开镜准星界面；部分准星图上传资源中心会触发图片违规(679|17)。",
     "root_cause": "逆向 Sight.hlsli 与资源进口规范确认：必须在 Att_*_Scope_* 根网格下挂严格名为 'lens' 的子网格（单面面向 +Y 射手侧、1 个 AR 镀膜 PBR 材质槽），并在 GunEdit 开启 gunVersion=1, adsXFunction=true, scopeXPic='8_s_<id>', adsXScale。部分含大圆环+对称辐射辐条（如初始 SRS 准星）的 PNG 会命中图片风控(679|17)。",
     "solution": "1) Blender 内保留倍镜通孔镂空，再额外创建 +Y 朝向单面 'lens' 子节点赋 AR 镀膜（teal_sapphire/amber_ruby/emerald_mint/gold_champagne）并保留 parent=Att_*_Scope_*；2) 准备 512x512 RGBA 分划贴图（8倍镜 adsXScale≈5.0、ACOG≈6.5、EO558≈7.2、RMR≈11~12.2）；3) 圆环+辐射线结构改用非闭合四段断弧与简洁错落短刻度，即可全部过审。",
-    "prevention": "Blender 导出后二次校验 lens 父子关系；父级 BONE 挂载时仅挂载 top-level (o.parent is None) 对象防止 lens 脱离；准星生成禁用对称辐轮闭环几何。",
+    "prevention": "窄环 lens 的内孔没有几何覆盖。仅有节点及贴图引用无法证明中心可见，参见 EXP_COLLECTION_EMPTY_RING。Blender 导出后二次校验 lens 父子关系；父级 BONE 挂载时仅挂载 top-level (o.parent is None) 对象防止 lens 脱离；准星生成禁用对称辐轮闭环几何。",
     "tags": [
       "lens",
       "scopeXPic",
@@ -661,6 +661,324 @@
       "DescLimit",
       "12号敏感字",
       "商店上架"
+    ]
+  },
+  {
+    "id": "EXP_GUN_2PART_INTEGRATED_DEFAULT_ARCH",
+    "category": "custom_assets",
+    "severity": "critical",
+    "title": "默认 2 件套造枪架构：一体化枪体（含 d_mag1 隔离绑骨动骨弹匣）+ 独立镀膜瞄镜 (d_sight2 + lens)",
+    "symptom": "若按旧 5 件套每把枪导出 Body/Scope/Muzzle/Mag/Stock 5 个 FBX，资源中心导入与离线锚点依赖工作量大增；若将全枪与瞄具/弹匣全部焊死成一个静态网格，又会丢失换弹动作或导致 lens 双态开镜材质失效。",
+    "root_cause": "在 Gun_Body.fbx 骨架中，枪托、枪管、护木、枪口属于换弹/射击全程相对枪身静止的部件（只需 100% 权重绑定 gun_body）；内置弹匣虽在同一个 Body FBX 内合并建模，只要将弹匣网格顶点 100% 严格仅绑 d_mag1 骨骼（严禁与 gun_body 混权），reload 动画即可直接驱动 d_mag1 完成抽插甩换。唯独瞄准镜 Att_*_Scope_* 需保持独立 FBX 挂在 d_sight2，以保障 +Y 朝向 lens 子节点的 Sight.templatemat 双态切换与倍镜混搭。",
+    "solution": "设为默认量产标准：每把枪仅导出 2 个 FBX：1) Gun_<Name>_Body.fbx（机匣/枪口/枪托 100% 绑 gun_body + 枪机 100% 绑 bolt + 一体弹匣 100% 隔离绑 d_mag1，预留 d_sight2 外部挂点，适度精简倒角将合体总面数严控 <=15,000、建议 10,000~13,500、<=4 材质槽）；2) Att_<Name>_Scope_<Optic>.fbx（含 100% 镂空孔洞 + +Y 单面 lens 镀膜节点）。离线组装优先调用 gun_sdk.build_2part_gun_uprefab(...)，仅需 DIY 自由更换枪口/弹匣/枪托时才切换为 5 件套模块化分体模式。",
+    "prevention": "Blender 合体导出前校验 d_mag1 顶点组与 gun_body 权重严格互斥零重叠；检查合并后总三角面数 <= 15,000 与 <= 4 材质槽。",
+    "tags": [
+      "2件套",
+      "一体化枪体",
+      "默认架构",
+      "d_mag1",
+      "骨骼权重隔离",
+      "换弹动画",
+      "d_sight2",
+      "build_2part_gun_uprefab",
+      "15000面上限"
+    ]
+  },
+  {
+    "id": "EXP_ARCH_PLAYER_EYE_REVIEW",
+    "category": "architecture_3d",
+    "severity": "high",
+    "title": "鸟瞰看起来够密，玩家走在街上却空",
+    "symptom": "总览里房子够多，走进南门、广场或室内，近中景仍只有大片铺地和空房。",
+    "root_cause": "施工用建筑数量和占地判断丰富度，忽略了玩家沿途能贴近的空间与具体用途。",
+    "solution": "用 walk 从入口走过街段、台阶和室内，按用途布置候车、卸货、工作和储藏。用同站位照片复看前景和下一个可到达的节点。",
+    "prevention": "记录眼高路线、取景证据和进门后的陈设。见 references/architecture-workflow.md。",
+    "tags": [
+      "建筑",
+      "玩家眼高",
+      "空旷",
+      "室内",
+      "车辆",
+      "场景丰富度",
+      "步行验收"
+    ]
+  },
+  {
+    "id": "EXP_ARCH_NATIVE_PROFILE_JOINS",
+    "category": "architecture_3d",
+    "severity": "high",
+    "title": "长门洞暗缝、窗梃断开和薄板编号选错",
+    "symptom": "斜看门洞见重复暗缝，窗梃断开，或指定四分之一薄板却显示整厚。",
+    "root_cause": "门洞每格独立配形，前后截面有差；窗格占同一层；把基础木板 ID 211 当成薄板 ID 519。",
+    "solution": "门洞用贯穿同一内轮廓，窗梃和横档分进深。用 mw_build_review.py board 跑原生摆放样板，用 section 查接头，stage-build 会检查新方块的状态家族。",
+    "prevention": "在正面、斜侧和洞内检查形状。家具从眼高看表面和桌脚，悬挂灯要能读到顶板或墙面的承托。",
+    "tags": [
+      "弧板",
+      "斜板",
+      "薄板",
+      "竖薄板",
+      "暗缝",
+      "窗梃",
+      "悬空",
+      "台阶",
+      "样板"
+    ]
+  },
+  {
+    "id": "EXP_ARCH_REGION_STAGED_COPY",
+    "category": "architecture_3d",
+    "severity": "critical",
+    "title": "地形换图前校验掩码与压缩，关图后处理预备档冲突",
+    "symptom": "正式图与测试图使用不同的区域格式，客户端退出后又生成了周边区块，或预备档源哈希不再一致。",
+    "root_cause": "区域分配有两套已知掩码，旧图有裸 LZMA 分区块。实机游览会重写地区数据。",
+    "solution": "用 mw_terrain.py inspect 识别格式，stage-fixture 改封包，install 检查闭图和哈希，verify 逐格看区块状态。旧设计、新设计和实际地图有重叠修改时先查具体坐标。",
+    "prevention": "确认地图号、有地图外备份。使用独立测试图和同一预备版本。引擎退出后再回读，见 references/architecture-workflow.md。",
+    "tags": [
+      "地形分区",
+      ".r",
+      "区域掩码",
+      "LZMA",
+      "Zstd",
+      "关图锁",
+      "隔离图",
+      "三方合并",
+      "哈希"
+    ]
+  },
+  {
+    "id": "EXP_ARCH_CLIENT_VIEW_DISTANCE",
+    "category": "architecture_3d",
+    "severity": "medium",
+    "title": "距离裁切让喷泉看似悬空，重开图后朝向与按键有偏差",
+    "symptom": "同一场景远处只渲染了一部分，看起来像零件浮空。隐藏界面以后 Esc 没有直接退回地图列表。",
+    "root_cause": "客户端按视距加载区块，HUD、系统菜单、地图卡片与游戏内按键处于不同界面状态。",
+    "solution": "走到近处复看结构，前后对比使用一致的站位、视距和视线。用 mw_game_window.py 获取当前客户区截图，核对 PID、地图号和操作控件，分段输入。",
+    "prevention": "把截图和实际路线、场景坐标一起记录。改过显示设置后复核恢复，地形写入前核验 GameApp.log。",
+    "tags": [
+      "截图",
+      "视距",
+      "裁切",
+      "悬空",
+      "窗口",
+      "地图卡片",
+      "Esc",
+      "F9",
+      "客户区"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_EMPTY_RING",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "开镜只有空心环，看不到准点或中心图案",
+    "symptom": "同一套四档共享镜框的多款游戏皮肤出现空圈。用户截图能看到外框，中央没有标记。",
+    "root_cause": "初版只检查了视窗是否通透。lens 只有环边，中心无覆盖，父网格也没有图案。贴图引用有效无法证明客户端会把它画在空白处，尚未确定具体着色器行为。",
+    "solution": "把通透率和中心图案拆成两项验收。对常显方案用 audit_fbx.py --marker 复查中心命中普通网格且避开 lens，再看正面渲染。对仅开镜显示的方案单独验证原生显示层，不能用常显方案代替。",
+    "prevention": "先验证一件复用样本再铺开。进游戏换取新实例核对亮暗背景、是否重影及非开镜状态。修订版只完成离线验证，实机结果仍待确认。",
+    "tags": [
+      "空心环",
+      "镜框",
+      "准点",
+      "准星",
+      "分划",
+      "空心圈",
+      "只有一个环",
+      "scopeXPic",
+      "lens",
+      "开镜不显示",
+      "看不到准点"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_STATIC_DEP",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "静态模型误报缺失 resType 11",
+    "symptom": "四份模型已经导入，旧脚本却在生成副本时拒绝通过。",
+    "root_cause": "把特定动画模型的依赖条件误套给静态模型。本批新旧外观均为 Type 16、isDynamic 0，dependInfo 内有两项 20 和两项 31。",
+    "solution": "从当前资源表读取真实 ID、状态、sId 及 meta。区分资源 Type 与嵌套 resType。按实际语义核验静态模型，用 SDK 重建完整依赖串。",
+    "prevention": "数量和类型组合只描述本批样本。不要将 11 或这组 20、31 的计数设为所有模型的必要条件。",
+    "tags": [
+      "resType",
+      "静态模型",
+      "11",
+      "dependInfo",
+      "20",
+      "31",
+      "isDynamic",
+      "误判",
+      "replace-models"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_FBM",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "导入后 .fbm 缓存使 PNG 数量虚高",
+    "symptom": "导入前有 36 张独立图片，导入后递归扫描得到 180 张。",
+    "root_cause": "36 个 FBX 在编辑器内解包出 144 张内嵌贴图，散落在同名 .fbm 文件夹。",
+    "solution": "用 audit-assets 或 match-imports 排除 .fbm 目录，按相对路径与 SHA-256 复核。按 Type 16、5、6 分别匹配模型、图片、声音，缺失或多解时列出冲突。",
+    "prevention": "不要把解包目录打进 ZIP，也不要把解包图当成待补导图标。拉取真实编号前确认同名、改名和重复导入情况。",
+    "tags": [
+      "fbm",
+      "文件变多",
+      "PNG",
+      "多余",
+      "重复导入",
+      "图片",
+      "贴图",
+      "解包",
+      "缓存",
+      "SHA256"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_ANIMATION_ORDER",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "五动作批量导入时槽位串错与创建时间相同",
+    "symptom": "同一模型可能含五段动作，末槽可为 1004。32 个模型中有 8 个出现缓存创建时间相同。",
+    "root_cause": "时间窗可能重叠，按目录序号或固定四槽表会错配。创建时间的精度也可能不足以区分顺序。",
+    "solution": "用 map-clips 核对模型依赖数和带款号的完整动作名，再按创建顺序编号。时间相同时交叉检查本机 NTFS 的 USN 和文件序号。缺少独立证据、缓存复用或顺序冲突时返回失败。",
+    "prevention": "USN 与文件序号只能提供佐证，复制过的缓存可能失真。禁止根据字母序或文件名猜槽位。回读与实机播放分开记录。",
+    "tags": [
+      "动画槽位",
+      "多动作",
+      "五动作",
+      "1004",
+      "时间戳",
+      "USN",
+      "创建时间相同",
+      "动作串错",
+      "map-clips"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_REVISION",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "共享外观修订后仍显示旧模型，注意快捷栏缓存和旧快照",
+    "symptom": "原地图新增导入记录和玩家快捷栏数据，初版副本已经落后。旧快捷栏实例可能继续显示旧样式。",
+    "root_cause": "资源导入只新增资产，既有道具仍有自己的模型引用和依赖。快捷栏和历史导入包也可能保留旧数据。",
+    "solution": "用最新关图副本，通过 replace-models 指定每个道具的旧模型和新模型。首次只预演，检查真实依赖与编号。提交前比对原图摘要，只写预期差异，资源表最后写入。",
+    "prevention": "保留既有物品和角色文件，从背包的自定义道具中取新实例放到空位。同步更新外部装配记录，初版 ZIP 不能代表已修订地图。",
+    "tags": [
+      "旧模型",
+      "原编号",
+      "快捷栏",
+      "快照",
+      "缓存",
+      "返工",
+      "备份",
+      "回滚",
+      "装配记录"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_MESH_DUPLICATES",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "FBX 回读出现重面、退化面或漂浮饰件",
+    "symptom": "初版七款造型发现完全重复的三角面，另有装饰遮住铭牌或缺少衔接。",
+    "root_cause": "不同花瓣或螺旋装饰从同一点生成了相同的面。单看建模源文件或检查三角面总数容易漏掉。",
+    "solution": "在临时副本回读最终 FBX。按世界坐标排序三角形顶点检查重面，并定位网格与面号。修正生成起点后复验。用 --views 查看侧面、正反端与透视轮廓。",
+    "prevention": "重复面检查不覆盖所有相交和悬空情况。转动部分和文字仍应看局部与动作两端。",
+    "tags": [
+      "重复面",
+      "重面",
+      "三角面",
+      "FBX",
+      "退化面",
+      "穿模",
+      "飘浮",
+      "多角度",
+      "模型回读"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_MEDIA_BATCH",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "补充媒体和系列配套漏项，声音不在常规图片依赖表里",
+    "symptom": "初版清单仅覆盖皮肤媒体，补充道具另有模型和图标。只检查原清单或 desc.json 会漏掉配套道具和声音。",
+    "root_cause": "本批模型、图标和关联道具通过依赖串记录，声音由属性直接引用 Type 6 编号。素材数量与实际道具数量不同。",
+    "solution": "分批匹配所有补导目录。用 check-items 按清单核对模型、图片、动作、普通及空状态声音、关联道具和每组引用计数。检查完整登记与 fSize。",
+    "prevention": "同系列多档共享一件道具时核对每个成员的真实编号和总数。实际播放、声音叠加与消耗仍要进图确认。",
+    "tags": [
+      "补导",
+      "晶弹",
+      "配套",
+      "绑定",
+      "音效",
+      "OGG",
+      "Type",
+      "6",
+      "dependIds",
+      "皮肤",
+      "清单"
+    ]
+  },
+  {
+    "id": "EXP_SURFACE_FACETING",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "低面模型的圆看起来像多边形，圆角反光断裂",
+    "symptom": "圆杯、玩具车轮、球面和弯管近看有明显棱角。只加 Edge Split 后，高光仍一块块断开。",
+    "root_cause": "轮廓分段不足、面使用平面着色、逐面复制明暗渐变是三类独立原因。法线插值不移动轮廓上的顶点。",
+    "solution": "先看黑色剪影，给主要圆弧和弯管中心线分配真实分段。用 curved_mesh.Precision 和 fit_budget 对形体分组。在三角化之前按拐角计算法线，大平面保护主面，保留锐边，切分时传递原骨骼权重。普通漆面连续映射 UV，铭牌独立铺图。",
+    "prevention": "选圆柱、球体、转角和文字同框的代表模型，按同镜头同光照回读 FBX。分别对照原版、只改法线、轮廓和材质都修正的结果。见 references/surface-finish.md。",
+    "tags": [
+      "圆是多边形",
+      "圆角",
+      "低面高质",
+      "精致",
+      "曲面",
+      "平滑法线",
+      "倒角",
+      "UV接缝",
+      "Shade Smooth",
+      "Edge Split"
+    ]
+  },
+  {
+    "id": "EXP_SURFACE_VIEWER_NORMALS",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "FBX 平滑，展柜或游戏导入后又变成硬折面",
+    "symptom": "源模型曲面连续，预览中的圆柱有明暗条带，球面能看清每个三角形。",
+    "root_cause": "旧展柜只传顶点和 UV，非索引三角形重新 computeVertexNormals 时顶点不共享。丢失角点法线会让相邻面各算各的光照。",
+    "solution": "用 audit_fbx.py --viewer --check-smooth 检查重导后的角点法线。法线按世界矩阵的逆转置变换、归一化，再与顶点对齐打包。新版展柜优先读取 normals，历史 .dat 应从 FBX 重导。",
+    "prevention": "只查 FBX 文件头、面数、材质数量无法发现该问题。保留一份刻意平面着色的圆柱作反例。最终客户端的处理按实际画面确认。",
+    "tags": [
+      "展柜",
+      "法线丢失",
+      "FBX",
+      "硬折面",
+      "角点法线",
+      "高光",
+      "computeVertexNormals",
+      "Three.js",
+      "非索引"
+    ]
+  },
+  {
+    "id": "EXP_COLLECTION_SILHOUETTES",
+    "category": "custom_assets",
+    "severity": "high",
+    "title": "不同批次模型同质化，换色换装饰仍像上一批",
+    "symptom": "多个系列共用同一主体和固定位置附件，遮住颜色就很难分清。",
+    "root_cause": "只更新主题装饰，结构和运动方式仍沿用上一批。造型复用过多会掩盖主题特色。",
+    "solution": "每个家族先确定不同的基础轮廓、留白和运动结构。同系列分档保留主题，升级至少有可见结构变化。用 shape_review.py 将正侧面透明渲染与上批参考做剪影对照。",
+    "prevention": "省略固定相似度阈值，人工查看最接近的款式。量产前先审代表样本，避免整批套同一个主体。",
+    "tags": [
+      "同质化",
+      "独特性",
+      "轮廓",
+      "剪影",
+      "换皮",
+      "重复造型",
+      "上一批",
+      "每批不同"
     ]
   }
 ]

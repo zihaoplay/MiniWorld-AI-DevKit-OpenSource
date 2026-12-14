@@ -17,7 +17,7 @@ def install_to_target(dst: Path, include_full_dbs: bool = False):
         shutil.rmtree(dst)
     dst.mkdir(parents=True, exist_ok=True)
 
-    for folder in ("tools", "sdk", "scripts", "references", "agents"):
+    for folder in ("tools", "sdk", "scripts", "references", "agents", "assets"):
         src = REPO_ROOT / folder
         if src.exists():
             shutil.copytree(src, dst / folder, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))

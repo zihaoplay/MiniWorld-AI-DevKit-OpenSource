@@ -1,6 +1,6 @@
 # MiniWorld 3.0 实战避坑经验总目录
 
-总计收录：**32** 条实证避坑记录
+总计收录：**47** 条实证避坑记录
 
 - **`EXP_SCRIPT_4FILE_CLOSURE`** (script_closure / critical): 3.0 界面组件脚本必须完成四文件闭环（漏改 resourceList.data 会被引擎忽略并重置为模板）
 - **`EXP_MINIBIN_INLINE_LIMIT_10`** (binary_protocol / critical): MiniBin 协议短内联编码上限严格是 0..10（不含 11），误写 0x5B/0x6B 会导致 .uprefab 被引擎拒绝并重建模板
@@ -34,3 +34,18 @@
 - **`EXP_GUN_PISTOL_1H_POSE_AND_ADS_LAW`** (custom_assets / critical): 自研 3D 手枪专属单手姿势 (10221x)、缩放与开镜 adsOffset 像素级校准铁律
 - **`EXP_GUN_OPTICAL_LENS_AND_SCOPEXPIC_CONTRACT`** (custom_assets / critical): 自研 3D 枪械双态光学镀膜子节点 (lens) 与定制开镜贴图 (scopeXPic) 及 679|17 审核规避
 - **`EXP_STORE_UPLOAD_MEDIA_AND_TEXT_SPEC`** (store_publishing / high): 迷你世界资源中心商业化传图 (1280x640)、名称截断 (12字) 与敏感字避坑实证
+- **`EXP_GUN_2PART_INTEGRATED_DEFAULT_ARCH`** (custom_assets / critical): 默认 2 件套造枪架构：一体化枪体（含 d_mag1 隔离绑骨动骨弹匣）+ 独立镀膜瞄镜 (d_sight2 + lens)
+- **`EXP_ARCH_PLAYER_EYE_REVIEW`** (architecture_3d / high): 鸟瞰看起来够密，玩家走在街上却空
+- **`EXP_ARCH_NATIVE_PROFILE_JOINS`** (architecture_3d / high): 长门洞暗缝、窗梃断开和薄板编号选错
+- **`EXP_ARCH_REGION_STAGED_COPY`** (architecture_3d / critical): 地形换图前校验掩码与压缩，关图后处理预备档冲突
+- **`EXP_ARCH_CLIENT_VIEW_DISTANCE`** (architecture_3d / medium): 距离裁切让喷泉看似悬空，重开图后朝向与按键有偏差
+- **`EXP_COLLECTION_EMPTY_RING`** (custom_assets / high): 开镜只有空心环，看不到准点或中心图案
+- **`EXP_COLLECTION_STATIC_DEP`** (custom_assets / high): 静态模型误报缺失 resType 11
+- **`EXP_COLLECTION_FBM`** (custom_assets / high): 导入后 .fbm 缓存使 PNG 数量虚高
+- **`EXP_COLLECTION_ANIMATION_ORDER`** (custom_assets / high): 五动作批量导入时槽位串错与创建时间相同
+- **`EXP_COLLECTION_REVISION`** (custom_assets / high): 共享外观修订后仍显示旧模型，注意快捷栏缓存和旧快照
+- **`EXP_COLLECTION_MESH_DUPLICATES`** (custom_assets / high): FBX 回读出现重面、退化面或漂浮饰件
+- **`EXP_COLLECTION_MEDIA_BATCH`** (custom_assets / high): 补充媒体和系列配套漏项，声音不在常规图片依赖表里
+- **`EXP_SURFACE_FACETING`** (custom_assets / high): 低面模型的圆看起来像多边形，圆角反光断裂
+- **`EXP_SURFACE_VIEWER_NORMALS`** (custom_assets / high): FBX 平滑，展柜或游戏导入后又变成硬折面
+- **`EXP_COLLECTION_SILHOUETTES`** (custom_assets / high): 不同批次模型同质化，换色换装饰仍像上一批

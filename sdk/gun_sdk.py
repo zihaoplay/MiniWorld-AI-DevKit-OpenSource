@@ -279,18 +279,21 @@ def make_v7_blender_anchor(
     }
 
 
-def extract_asset_depend_str(map_dir: str, asset_id: str) -> str:
+def extract_asset_depend_str(map_dir: str, asset_id: str, *, resource_infos=None) -> str:
     """
     从地图 resourceList.data 自动生成 desc.json -> dependIds 所需的完整依赖串：
       - Type=16 (3D 模型: 枪身/配件/自定义 FBX) -> |t=53（自动兼容 dependInfo 与 dependIds 两种 meta 格式）
       - Type=5  (图片: 图标/准星)              -> |t=20
       - Type=7, pType=2 (弹药/道具 r2_*)       -> |t=52
     """
-    clean_id = asset_id.replace("UGCGameObject_", "").replace("8_", "")
+    clean_id = asset_id.removeprefix("UGCGameObject_").removeprefix("8_")
     rl_path = os.path.join(map_dir, "resourceList.data")
-    rl_items = dict(core.read_zc_container(rl_path))
-    rl_obj = core.MiniBinV2Decoder(rl_items["resourceList.data"]).read_val()
-    for info in rl_obj.get("resouceInfos", []):
+    # A read-only batch may reuse entries decoded from this exact revision of the map.
+    if resource_infos is None:
+        rl_items = dict(core.read_zc_container(rl_path))
+        rl_obj = core.MiniBinV2Decoder(rl_items["resourceList.data"]).read_val()
+        resource_infos = rl_obj.get("resouceInfos", [])
+    for info in resource_infos:
         if info.get("id") != clean_id:
             continue
         t = info.get("Type")
@@ -551,6 +554,80 @@ def build_gun_uprefab(
     bin_bytes = core.encode_minibin_v2(data, strict_c_int10=False)
     desc_bytes = json.dumps(desc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return bin_bytes, desc_bytes, data
+
+
+def build_2part_gun_uprefab(
+    *,
+    rid: str,
+    name: str,
+    owner_uin: int,
+    main_model_id: str,
+    scope_model_id: str = None,
+    map_dir_for_deps: str = None,
+    archetype: str = "ar",
+    scope_bone: str = "d_sight2",
+    scope_pos: tuple = (0, 0, 0),
+    scope_rot: tuple = BLENDER_ANCHOR_ROT,
+    scope_scale: tuple = (1, 1, 1),
+    extra_anchors: list = None,
+    fps_pos: tuple = None,
+    fps_rot: tuple = BLENDER_FPS_ROT,
+    fps_scale: tuple = None,
+    tps_pos: tuple = (0.00, 0.10, 0.04),
+    tps_rot: tuple = BLENDER_TPS_ROT,
+    tps_scale: tuple = (1.15, 1.15, 1.15),
+    ads_offset: tuple = None,
+    **kwargs,
+):
+    """
+    默认「2 件套一体化 3D 枪械」封装器（最简商业化量产工作流）：
+      - Part 1 主枪身 FBX (main_model_id)：机匣/枪管/护木/枪托/枪口合并绑定 `gun_body`、
+        枪机绑 `bolt`、内置弹匣网格顶点 100% 严格仅绑 `d_mag1`（换弹直接在体内驱动 `d_mag1`），
+        整体控面 <= 15,000（推荐 10,000~13,500）、<= 4 材质槽，无需外部弹匣/枪口/枪托 FBX。
+      - Part 2 独立镀膜瞄准镜 FBX (scope_model_id)：保留独立（含 `lens` +Y 单面子节点），
+        挂载 `d_sight2` 以配合 `gunVersion=1` / `adsXFunction=True` / `scopeXPic` 实现双态真开镜。
+      - 自动匹配手枪（10221x 单手）或长枪（10218x 双手）实机校准位姿，也可显式传参覆盖。
+    """
+    anchors = []
+    if scope_model_id:
+        anchors.append(
+            make_v7_blender_anchor(
+                scope_model_id,
+                scope_bone,
+                "part_scope",
+                pos=scope_pos,
+                rot=scope_rot,
+                scale=scope_scale,
+            )
+        )
+    if extra_anchors:
+        anchors.extend(extra_anchors)
+
+    is_pistol = archetype == "pistol"
+    if fps_pos is None:
+        fps_pos = BLENDER_FPS_POS_PISTOL if is_pistol else BLENDER_FPS_POS_ERGONOMIC
+    if fps_scale is None:
+        fps_scale = BLENDER_FPS_SCALE_PISTOL if is_pistol else (0.44, 0.44, 0.44)
+    if ads_offset is None:
+        ads_offset = BLENDER_ADS_OFFSET_PISTOL if is_pistol else BLENDER_ADS_OFFSET_RIFLE
+
+    return build_gun_uprefab(
+        rid=rid,
+        name=name,
+        owner_uin=owner_uin,
+        main_model_id=main_model_id,
+        map_dir_for_deps=map_dir_for_deps,
+        archetype=archetype,
+        anchors=anchors,
+        fps_pos=fps_pos,
+        fps_rot=fps_rot,
+        fps_scale=fps_scale,
+        tps_pos=tps_pos,
+        tps_rot=tps_rot,
+        tps_scale=tps_scale,
+        ads_offset=ads_offset,
+        **kwargs,
+    )
 
 
 def verify_map_closed(log_path: str = DEFAULT_LOG_PATH):

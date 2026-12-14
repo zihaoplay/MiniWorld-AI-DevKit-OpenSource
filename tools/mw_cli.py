@@ -3,7 +3,7 @@
 MiniWorld 3.0 Cross-Host Portable CLI (mw_cli.py)
 ===================================================
 Zero-hardcoded-path entrypoint bundling environment validation, GameApp.log map-close lock,
-map asset scanning, non-deterministic FBX MiniRes animation slot extraction, LuaJIT static
+map asset scanning, saved player position editing, FBX MiniRes animation slot extraction, LuaJIT static
 Script verification, offline KB search, and Resource Center store media validation.
 """
 from __future__ import annotations
@@ -12,6 +12,7 @@ import argparse
 import ctypes
 import glob
 import json
+import math
 import os
 import re
 import struct
@@ -28,6 +29,7 @@ sys.path.insert(0, str(KB_DIR))
 import creature_sdk as core
 import gun_sdk as gsdk
 import item_sdk as isdk
+from player_pos_sdk import MOVE_MODES, read_position, set_position
 import script_sdk as ssdk
 
 
@@ -77,15 +79,43 @@ def cmd_check_closed(quiet: bool = False) -> int:
         return 1
     log_p = ldir / "GameApp.log"
     text = log_p.read_text(encoding="utf-8", errors="ignore")
-    last_create = text.rfind("CreateInstance")
-    last_release = max(text.rfind("ReleaseInstance"), text.rfind("Release Sandbox System End!"))
+    last_create = text.rfind("World::World::create")
+    last_release = text.rfind("Release Sandbox System End!")
+    if last_create == last_release == -1:
+        last_create = text.rfind("CreateInstance")
+        last_release = text.rfind("ReleaseInstance")
     closed = last_release > last_create
     if not quiet:
         print(f"GameApp.log: {log_p}")
-        print(f"  last CreateInstance offset : {last_create}")
-        print(f"  last Release/End offset    : {last_release}")
+        print(f"  last map creation offset : {last_create}")
+        print(f"  last map release offset  : {last_release}")
         print(f"  MAP_CLOSED_LOCK            : {closed}")
     return 0 if closed else 2
+
+
+def cmd_player_position(args: argparse.Namespace) -> int:
+    try:
+        map_dir = resolve_map_dir(args.map)
+        if args.cmd == "get-player-pos":
+            result = read_position(map_dir, args.uin)
+        else:
+            axes = (args.x, args.y, args.z)
+            if any(axis is None for axis in axes) and any(axis is not None for axis in axes):
+                raise ValueError("--x、--y、--z 必须同时提供")
+            position = None if args.x is None else axes
+            launcher = find_launcher_dir() if not args.dry_run else None
+            if not args.dry_run and launcher is None:
+                raise FileNotFoundError("未找到启动器目录，请指定 MINIWORLD_LAUNCHER_DIR")
+            result = set_position(
+                map_dir, position, move_mode=args.move_mode, uin=args.uin,
+                log_path=launcher / "GameApp.log" if launcher else None,
+                backup_dir=args.backup_dir, dry_run=args.dry_run,
+            )
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"[ERR] {error}", file=sys.stderr)
+        return 2
+    print(json.dumps({"map": map_dir.name, **result}, ensure_ascii=False, indent=2))
+    return 0
 
 
 def cmd_verify_env() -> int:
@@ -148,7 +178,16 @@ def cmd_scan_map(map_arg: str) -> int:
         by_type.setdefault(entry.get("Type", -1), []).append(entry)
 
     print(f"=== Map Scan: {mdir.name} (owner_uin={uin}) ===")
-    for t_id, t_name in [(16, "3D FBX Models"), (5, "2D Images / Reticles"), (2, "Items / Guns / Ammos"), (4, "Creatures"), (11, "Lua Scripts")]:
+    groups = (
+        (16, "3D FBX Models"),
+        (6, "Imported Audio"),
+        (5, "2D Images / Reticles"),
+        (7, "Native Items / Guns / Ammos"),
+        (2, "Items / Guns / Ammos"),
+        (4, "Creatures"),
+        (11, "Lua Scripts"),
+    )
+    for t_id, t_name in groups:
         items = by_type.get(t_id, [])
         print(f"\n[{t_name} (Type={t_id})]: {len(items)}")
         for it in sorted(items, key=lambda x: x.get("createTime", 0)):
@@ -192,6 +231,45 @@ def _lz4_decompress_block(src: bytes, uncomp_size: int) -> bytes:
     return bytes(out)
 
 
+def _animation_upload_dir() -> Path:
+    droot = find_miniworld_data_root()
+    if not droot:
+        raise FileNotFoundError("未找到 miniworddata110 数据根目录")
+    upload_dir = droot / "sandbox" / "asset" / "upload"
+    if not upload_dir.is_dir():
+        raise FileNotFoundError(f"未找到上传缓存目录 {upload_dir}")
+    return upload_dir
+
+
+def _read_compiled_gun_anims(entry: dict, upload_dir: Path, uin: int) -> list[tuple[int, str, str]]:
+    key = str(int(uin)).encode("ascii")
+    ct = int(entry.get("createTime", 0))
+    candidates = []
+    for path in upload_dir.iterdir():
+        if path.is_file():
+            stat = path.stat()
+            if ct - 12 <= stat.st_mtime <= ct + 5 and stat.st_size < 32768:
+                candidates.append((stat.st_ctime_ns, stat.st_mtime_ns, path))
+    candidates.sort(key=lambda candidate: (candidate[0], candidate[1]))
+
+    slots = []
+    for _, _, path in candidates:
+        raw = path.read_bytes()
+        if len(raw) < 24 or raw[:12] != b"MiniRes\x00\x00\x00\x01\x00":
+            continue
+        payload = bytes(byte ^ key[index % len(key)] for index, byte in enumerate(raw[16:]))
+        size = struct.unpack_from("<I", payload)[0]
+        if not 32 <= size <= 200_000:
+            continue
+        plain = _lz4_decompress_block(payload[4:], size)
+        if len(plain) >= 24 and plain[10:14] == b"\x94\xcb\x97\x8a":
+            name_size = struct.unpack_from("<I", plain, 16)[0]
+            if 1 <= name_size <= 128 and 20 + name_size <= len(plain):
+                name = plain[20 : 20 + name_size].decode("utf-8", errors="ignore")
+                slots.append((1000 + len(slots), name, path.name))
+    return slots
+
+
 def cmd_unpack_gun_anims(map_arg: str, substr: str | None = None, owner_uin: int | None = None) -> int:
     mdir = resolve_map_dir(map_arg)
     infos, rl_uin = _load_rl_infos_and_uin(mdir)
@@ -199,52 +277,137 @@ def cmd_unpack_gun_anims(map_arg: str, substr: str | None = None, owner_uin: int
     if not uin:
         print("[ERR] 未能从 resourceList.data 提取 owner_uin，请传入 --uin <QQ/迷你号>")
         return 1
-
-    droot = find_miniworld_data_root()
-    if not droot:
-        print("[ERR] 未找到 miniworddata110 数据根目录")
+    try:
+        upload_dir = _animation_upload_dir()
+    except FileNotFoundError as error:
+        print(f"[ERR] {error}")
         return 1
-    upload_dir = droot / "sandbox" / "asset" / "upload"
-    if not upload_dir.exists():
-        print(f"[ERR] 未找到上传缓存目录: {upload_dir}")
-        return 1
-
-    key = str(int(uin)).encode("ascii")
-    klen = len(key)
 
     t16 = [e for e in infos if e.get("Type") == 16 and (not substr or substr.lower() in str(e.get("Name", "")).lower())]
     print(f"Matching Type=16 models in {mdir.name} (uin={uin}): {len(t16)}")
     for e in sorted(t16, key=lambda x: str(x.get("Name", ""))):
         ct = int(e.get("createTime", 0))
-        cands = []
-        for p in upload_dir.iterdir():
-            if not p.is_file():
-                continue
-            st = p.stat()
-            if ct - 12 <= st.st_mtime <= ct + 5 and st.st_size < 32768:
-                cands.append((st.st_ctime_ns, st.st_mtime_ns, p))
-        cands.sort(key=lambda t: (t[0], t[1]))
-
-        anim_names: list[tuple[str, str]] = []
-        for _, _, p in cands:
-            raw = p.read_bytes()
-            if raw[:12] != b"MiniRes\x00\x00\x00\x01\x00" or len(raw) < 24:
-                continue
-            dx = bytes(b ^ key[idx % klen] for idx, b in enumerate(raw[16:]))
-            uncomp = struct.unpack_from("<I", dx, 0)[0]
-            if not (32 <= uncomp <= 200_000):
-                continue
-            plain = _lz4_decompress_block(dx[4:], uncomp)
-            if len(plain) >= 24 and plain[10:14] == b"\x94\xcb\x97\x8a":
-                nlen = struct.unpack_from("<I", plain, 16)[0]
-                if 1 <= nlen <= 128 and 20 + nlen <= len(plain):
-                    aname = plain[20 : 20 + nlen].decode("utf-8", errors="ignore")
-                    anim_names.append((aname, p.name))
-
-        print(f"\nModel: {e.get('Name')} ({e.get('id')}, ct={ct}) -> compiled anim slots={len(anim_names)}")
-        for idx, (aname, fname) in enumerate(anim_names):
-            print(f"  slot={1000 + idx} | action={aname:32s} | cache={fname}")
+        slots = _read_compiled_gun_anims(e, upload_dir, uin)
+        print(f"\nModel: {e.get('Name')} ({e.get('id')}, ct={ct}) -> compiled anim slots={len(slots)}")
+        for slot, aname, fname in slots:
+            print(f"  slot={slot} | action={aname:32s} | cache={fname}")
     return 0
+
+
+def _gun_value(component: dict, name: str):
+    value = component.get(name)
+    if isinstance(value, dict) and "__type__" in value:
+        return value.get("value")
+    return value
+
+
+def _require_gun_asset(map_dir: Path, infos: list[dict], deps: list[str], asset_id: str,
+                       asset_type: int, errors: list[str]) -> dict | None:
+    matches = [entry for entry in infos if entry.get("id") == asset_id]
+    if not re.fullmatch(r"s_\d+", asset_id) or len(matches) != 1:
+        errors.append(f"地图中找不到唯一的已注册资源 {asset_id!r}")
+        return None
+    entry = matches[0]
+    if entry.get("Type") != asset_type or not entry.get("sId"):
+        errors.append(f"{asset_id} 缺少有效的 Type={asset_type} 资产登记")
+        return None
+    expected = gsdk.extract_asset_depend_str(str(map_dir), asset_id)
+    if deps.count(expected) != 1:
+        errors.append(f"desc.json 应恰好包含一次 {asset_id} 的完整资源依赖")
+    return entry
+
+
+def cmd_validate_gun_bindings(args: argparse.Namespace) -> int:
+    errors: list[str] = []
+    try:
+        if not re.fullmatch(r"r2_\d+_\d+", args.item):
+            raise ValueError("--item 需要原生地图的 r2_<地图号>_<序号> 道具 ID")
+        map_dir = resolve_map_dir(args.map)
+        infos, owner = _load_rl_infos_and_uin(map_dir)
+        prefab = map_dir / "ugc" / "scene" / "prefabs" / "item" / f"{args.item}.uprefab"
+        members = dict(core.read_zc_container(str(prefab)))
+        desc = json.loads(members["desc.json"])
+        data = core.MiniBinV2Decoder(members[prefab.name]).read_val()
+        deps = desc["dependIds"]
+        if desc.get("id") != args.item or data.get("uuid") != args.item:
+            errors.append("道具描述和二进制 ID 应与 --item 一致")
+        registered = [entry for entry in infos if entry.get("id") == args.item]
+        if (len(registered) != 1 or registered[0].get("FolderIdx") != 119
+                or registered[0].get("Type") != 7 or registered[0].get("pType") != 2
+                or registered[0].get("fSize") != prefab.stat().st_size):
+            errors.append("resourceList.data 枪械条目的类别或文件大小不匹配")
+
+        components = {component["name"]: component["properties"] for component in data["root"]["components"]}
+        model_settings = components["Model"]
+        model = _gun_value(model_settings, "model")
+        model_id = str(model).removeprefix("UGCGameObject_")
+        model_entry = _require_gun_asset(map_dir, infos, deps, model_id, 16, errors)
+        if model != f"UGCGameObject_{model_id}" or _gun_value(model_settings, "useCustomModel") is not True:
+            errors.append("Model 应启用已导入的自定义枪身")
+
+        item = components["ItemEdit"]
+        icon = _gun_value(item, "icon")
+        custom_icon = _gun_value(item, "customicon") is True
+        expected_icon = args.icon_id
+        if expected_icon is not None or custom_icon:
+            if expected_icon is None:
+                expected_icon = str(icon).removeprefix("8_")
+            if not custom_icon or icon != f"8_{expected_icon}":
+                errors.append(f"ItemEdit 应启用 customicon，并引用 8_{expected_icon}")
+            _require_gun_asset(map_dir, infos, deps, expected_icon, 5, errors)
+
+        gun = components["GunEdit"]
+        expected_clips = {
+            "gunReloadPhase2": args.reload_clip,
+            "gunReloadPhase2Empty": args.empty_reload_clip,
+        }
+        reloads = {
+            field: {"saved_slot": _gun_value(gun, field), "expected_clip": clip}
+            for field, clip in expected_clips.items()
+        }
+        if any(expected_clips.values()) and model_entry is not None:
+            uin = args.uin or owner
+            if not uin:
+                raise ValueError("无法读取动画缓存的 owner_uin，请提供 --uin")
+            slots = _read_compiled_gun_anims(model_entry, _animation_upload_dir(), uin)
+            for field, clip in expected_clips.items():
+                if not clip:
+                    continue
+                matches = [slot for slot, name, _ in slots if name == clip]
+                if len(matches) != 1:
+                    errors.append(f"{field} 无法定位唯一的已导入动作 {clip!r}，匹配数 {len(matches)}")
+                    continue
+                reloads[field]["compiled_slot"] = matches[0]
+                if str(reloads[field]["saved_slot"]) != str(matches[0]):
+                    errors.append(f"{field} 应指向 {clip!r} 的导入槽位 {matches[0]}")
+
+        offset = _gun_value(gun, "adsOffset")
+        axes = [offset.get(axis) for axis in "xyz"] if isinstance(offset, dict) else []
+        if len(axes) != 3 or not all(type(axis) in (int, float) and math.isfinite(axis) for axis in axes):
+            errors.append("adsOffset 应包含三个有效的数值")
+            offset = None
+        elif args.ads_offset and not all(
+            math.isclose(saved, expected, rel_tol=0, abs_tol=1e-5)
+            for saved, expected in zip(axes, args.ads_offset)
+        ):
+            errors.append(f"adsOffset 保存值 {axes} 与指定值 {args.ads_offset} 不符")
+    except (OSError, RuntimeError, ValueError, KeyError, struct.error) as error:
+        print(f"[FAIL] {error}", file=sys.stderr)
+        return 2
+
+    report = {
+        "map": map_dir.name,
+        "item": args.item,
+        "model_asset": model_id,
+        "icon": {"saved": icon, "expected_asset": expected_icon},
+        "reload": reloads,
+        "adsOffset": offset,
+        "offline_bindings": "fail" if errors else "pass",
+        "client_test": "pending",
+        "errors": errors,
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 2 if errors else 0
 
 
 def cmd_validate_lua(file_path: str) -> int:
@@ -297,12 +460,35 @@ def main() -> int:
     sub.add_parser("check-closed", help="Check GameApp.log map-close lock before writing map files")
 
     p_scan = sub.add_parser("scan-map", help="List imported s_* FBX/PNG & custom items in a map")
-    p_scan.add_argument("--map", required=True, help="Map ID (e.g. w12345678901234) or full path")
+    p_scan.add_argument("--map", required=True, help="Map ID (e.g. w86049996731161) or full path")
 
-    p_anim = sub.add_parser("unpack-gun-anims", help="Inspect compiled MiniRes 1000..1003 animation slots")
+    p_get_pos = sub.add_parser("get-player-pos", help="Read a player's saved XYZ and flight mode")
+    p_set_pos = sub.add_parser("set-player-pos", help="Set saved XYZ or flight mode while the map is closed")
+    for p_pos in (p_get_pos, p_set_pos):
+        p_pos.add_argument("--map", required=True, help="Map ID or full local map path")
+        p_pos.add_argument("--uin", type=int, help="Required if multiple saved players exist")
+    for axis in ("x", "y", "z"):
+        p_set_pos.add_argument(f"--{axis}", help=f"{axis.upper()} in blocks, with 0.01 precision")
+    p_set_pos.add_argument(
+        "--move-mode", choices=MOVE_MODES, default="keep",
+        help="keep the saved state, disable flight (walk), or start in flight (fly)",
+    )
+    p_set_pos.add_argument("--dry-run", action="store_true", help="Show before and after without writing")
+    p_set_pos.add_argument("--backup-dir", help="External backup parent directory")
+
+    p_anim = sub.add_parser("unpack-gun-anims", help="Inspect nearby compiled MiniRes clips. Use map-clips for named batches.")
     p_anim.add_argument("--map", required=True)
     p_anim.add_argument("--filter", default=None)
     p_anim.add_argument("--uin", type=int, default=None)
+
+    p_gun = sub.add_parser("validate-gun-bindings", help="Read-only check of native custom gun bindings")
+    p_gun.add_argument("--map", required=True, help="Map ID or full local map path")
+    p_gun.add_argument("--item", required=True, help="Gun prefab ID r2_<map>_<sequence>")
+    p_gun.add_argument("--icon-id", help="Expected imported custom icon s_* ID")
+    p_gun.add_argument("--reload-clip", help="Exact imported name of the gun-body reload clip")
+    p_gun.add_argument("--empty-reload-clip", help="Exact imported name of the empty reload clip")
+    p_gun.add_argument("--ads-offset", type=float, nargs=3, metavar=("X", "Y", "Z"))
+    p_gun.add_argument("--uin", type=int, help="Owner used to read the local animation cache")
 
     p_lua = sub.add_parser("validate-lua", help="Check 3.0 Script pure-function invariant & lua51.dll load")
     p_lua.add_argument("--file", required=True)
@@ -316,15 +502,23 @@ def main() -> int:
     p_kb.add_argument("--top", type=int, default=5)
     p_kb.add_argument("--loop-only", action="store_true")
 
+    import mw_assets
+    mw_assets.register(sub)
     args = ap.parse_args()
+    if getattr(args, "collection", False):
+        return mw_assets.run(args, sys.modules[__name__])
     if args.cmd == "verify-env":
         return cmd_verify_env()
     if args.cmd == "check-closed":
         return cmd_check_closed()
     if args.cmd == "scan-map":
         return cmd_scan_map(args.map)
+    if args.cmd in ("get-player-pos", "set-player-pos"):
+        return cmd_player_position(args)
     if args.cmd == "unpack-gun-anims":
         return cmd_unpack_gun_anims(args.map, args.filter, args.uin)
+    if args.cmd == "validate-gun-bindings":
+        return cmd_validate_gun_bindings(args)
     if args.cmd == "validate-lua":
         return cmd_validate_lua(args.file)
     if args.cmd == "validate-store-media":
@@ -332,7 +526,8 @@ def main() -> int:
     if args.cmd == "kb":
         import subprocess
         qt = str(KB_DIR / "query_tool.py")
-        cmd = [sys.executable, qt, args.domain, args.query, "--top", str(args.top)]
+        encoding_flags = ["-X", "utf8"] if sys.flags.utf8_mode else []
+        cmd = [sys.executable, *encoding_flags, qt, args.domain, args.query, "--top", str(args.top)]
         if args.loop_only:
             cmd.append("--loop-only")
         return subprocess.call(cmd)

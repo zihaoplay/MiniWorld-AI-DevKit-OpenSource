@@ -44,6 +44,7 @@ CATEGORY_CN = {
     "lua_runtime":     "3.0 LuaJIT 运行时与 AI 性能",
     "custom_assets":   "自研素材上传与图片处理",
     "architecture_3d": "离线 3D 建筑方块与预览",
+    "store_publishing": "资源中心商业化与商店发布",
 }
 
 SEVERITY_CN = {
@@ -329,7 +330,7 @@ def query_kb(query_text: str, top_k: int = 4, category: str = None, severity: st
     bm25 = json.load(open(BM25_JSON, "r", encoding="utf-8"))
 
     cfg = load_ark_config(require_key=False)
-    has_key = bool(cfg.get("ark_api_key")) and len(sym_vecs) == len(entries)
+    has_key = bool(cfg.get("ark_api_key")) and len(sym_vecs) > 0 and len(full_vecs) > 0
     if has_key:
         q_cache = {}
         if os.path.exists(Q_CACHE_JSON):
@@ -348,12 +349,16 @@ def query_kb(query_text: str, top_k: int = 4, category: str = None, severity: st
                 json.dump(q_cache, f)
             os.replace(tmp_q, Q_CACHE_JSON)
 
-        # 1. 双向量余弦打分
+        # 1. 双向量余弦打分（兼容部分新增条目尚未向量化的安全回退）
         vec_scores = []
+        n_vecs = min(len(sym_vecs), len(full_vecs))
         for i in range(len(entries)):
-            s_sym = dot(q_vec, sym_vecs[i])
-            s_full = dot(q_vec, full_vecs[i])
-            vec_scores.append((0.58 * s_sym + 0.42 * s_full, s_sym, s_full))
+            if i < n_vecs:
+                s_sym = dot(q_vec, sym_vecs[i])
+                s_full = dot(q_vec, full_vecs[i])
+                vec_scores.append((0.58 * s_sym + 0.42 * s_full, s_sym, s_full))
+            else:
+                vec_scores.append((0.0, 0.0, 0.0))
     else:
         print("[INFO] 未检测到 ARK_API_KEY，已自动降级为纯本地 Okapi BM25 离线检索（配置 ARK_API_KEY 可启用 2048 维双向量）", file=sys.stderr)
         vec_scores = [(0.0, 0.0, 0.0) for _ in entries]
@@ -391,13 +396,13 @@ def query_kb(query_text: str, top_k: int = 4, category: str = None, severity: st
         if severity and e.get("severity") != severity:
             continue
         v_blend, s_sym, s_full = vec_scores[i]
-        rrf = 1.0 / (25 + vec_rank[i]) + (0.65 / (25 + bm_rank[i]) if bm_scores[i] > 0 else 0.0)
+        rrf = (1.0 / (25 + vec_rank[i]) if has_key else 0.0) + (0.65 / (25 + bm_rank[i]) if bm_scores[i] > 0 else 0.0)
         tag_bonus = 0.0
         for tg in e.get("tags", []):
             if len(tg) >= 2 and tg.lower() in q_low:
                 tag_bonus += 0.08
         tag_bonus = min(tag_bonus, 0.24)
-        final_score = v_blend * 0.72 + rrf * 10.0 + tag_bonus
+        final_score = (v_blend * 0.72 + rrf * 10.0 + tag_bonus) if has_key else (bm_scores[i] + tag_bonus * 10.0)
         results.append({
             "score": round(final_score, 4),
             "vec_sym": round(s_sym, 4),

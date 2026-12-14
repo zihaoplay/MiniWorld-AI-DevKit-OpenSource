@@ -20,8 +20,8 @@
 ## 阶段一：Blender 5.2 建模、骨骼绑定、能量晶粒动画与 FBX 导出
 
 1. **坐标系与骨架基线**：直接参考 [`blender_3d/gun_m416_legend/build_m416_body.py`](./blender_3d/gun_m416_legend/build_m416_body.py)（该脚本已实机通过射击/奔跑/换弹/开镜全动作验收！）与 [`blender_3d/3D_FBX_IMPORT_SPEC.md`](./blender_3d/3D_FBX_IMPORT_SPEC.md)。
-2. **传奇级造型升级要点**：
-   - **枪身结构**：分段式科幻/星枢机匣 + 镂空散热护木（露出内部高亮能量导轨/反应核心）+ 棱角战术消焰器 + 透明感能量弹匣窗 + 战术枪托。
+2. **传奇级造型升级要点（默认 2 件套一体化枪体架构）**：
+   - **枪身结构**：推荐按**默认 2 件套架构**打造一体化 `Gun_Body`——将**机匣 + 镂空散热护木 + 消焰枪口 + 战术枪托**合体 100% 绑定 `gun_body`，**内置能量弹匣**顶点 **100% 严格仅绑 `d_mag1` 骨骼**以保留完整换弹动作（控面 `<= 15,000`、建议 `10,000~13,500` 面）；仅将**双态镀膜瞄准镜 (`lens` + `d_sight2`)** 拆为第 2 个独立 FBX（仅需多配件 DIY 换装时才额外拆出 `d_muzzle`/`d_mag1`/`d_stock` 5 件套）。
    - **能量贴图（PBR `1024x1024`）**：深曜石/钛银金属主漆 + 烫金/玄金描边 + 霓虹青蓝/紫电/星金高饱和能量发光通道（参考 `blender_3d/gun_m416_legend/gen_textures.py`）。
    - **枪身浮游能量粒子几何体（Layer 1）**：在护木镂空槽和机匣核心周围建立 8~16 颗细小八面体/菱形能量微粒，分别绑定到 `d_energy_ring`、`d_mote_a`、`d_mote_b` 等子骨骼；在 `idle` 动作里做平滑无缝循环旋转与微小上下浮动（例如 60 帧循环），同时确保 `root`/`receiver` 主骨 **零位移、零旋转**！
    - **瞄准镜（强制铁律）**：必须采用 **100% 物理镂空通孔全息镜**（参考 [`blender_3d/gun_m416_legend/build_hollow_scope.py`](./blender_3d/gun_m416_legend/build_hollow_scope.py)），镜窗内严禁放置实体玻璃面片！
@@ -37,7 +37,7 @@
 
 ## 阶段二：获取引擎真实 3D 资产 `s_*` ID（用户导入或复用已有）
 
-- **情况 A（全新自研 FBX）**：把导出的 `.fbx` 文件路径交给用户，请用户在迷你世界编辑器打开目标地图 → **资源中心 → 导入模型** 勾选导入（骨骼枪身勾含动作导入，静态配件如全息镜/弹匣/枪口/枪托直接导入），保存并**退出地图回到主菜单**。
+- **情况 A（全新自研 FBX）**：把导出的 `.fbx` 文件路径交给用户（默认仅 **2 个 FBX：`Gun_Body` 含动作 + `Att_Scope` 含 `lens` 静态网格**；若选 5 件套 DIY 模式才附带独立枪口/弹匣/枪托），请用户在迷你世界编辑器打开目标地图 → **资源中心 → 导入模型** 勾选导入，保存并**退出地图回到主菜单**。
 - **情况 B（快速验证/复用已有模型）**：如果用户希望跳过上传，直接用目标地图 `resourceList.data` 里已存在的 `Type=16` 模型（如 `s_591447805040050178` 骨骼主枪身 + `s_591468038819725316` 镂空全息镜 + 配件），可直接进入阶段三！
 
 导入并退图后，先运行关图锁与资产扫描：
@@ -64,7 +64,7 @@ for x in rl["resouceInfos"]:
 
 参考 [`examples/deploy_legendary_gun.py`](./examples/deploy_legendary_gun.py)，务必锁死以下实机验证过的黄金参数：
 
-1. **模板与多配件挂载**：使用 `template_name="base_gun_v7.uprefab"`（确保版本为 `7.0` 使 `anchorMeshGroup` 旋转缩放 100% 生效），配件通过 `gun_sdk.make_v7_blender_anchor(sid, part_name=..., pos=..., rot=..., scale=...)` 组装。
+1. **模板与多配件挂载**：使用 `template_name="base_gun_v7.uprefab"`（确保版本为 `7.0` 使 `anchorMeshGroup` 旋转缩放 100% 生效）。默认 **2 件套模式** 直接调用 `gun_sdk.build_2part_gun_uprefab(..., main_model_id=body_sid, scope_model_id=scope_sid)` 自动完成 `d_sight2` 挂载与长枪/手枪实机校轴；若使用 5 件套 DIY 模式则用 `gun_sdk.make_v7_blender_anchor(...)` 组合全部挂件。
 2. **开镜死锁居中 (`adsOffset`)**：
    - 符号铁律：**`+Y`=抬高枪身/瞄具，`-Y`=压低，`-X`=左移，`+X`=右移，`-Z`=拉近放大镜窗**。
    - 若基于 `build_m416_body.py` 同一套基准坐标系与瞄具高度（`d_sight2=(0,-0.055,0.119)` + `OPTIC_POINT=(0,0.005,0.0475)` + `fpsscale=0.44`），直接套用双全开镜像素级精确居中解：**`ads_offset=(-1.04, 2.14, -2.90)`**（灵敏度：`ΔadsX=1.0 → 2.31%` 屏宽、`ΔadsY=1.0 → 4.95%` 屏高）。
@@ -73,8 +73,8 @@ for x in rl["resouceInfos"]:
    - `fpsArmShakeAmplitude=0`, `fpsArmShakeSpeed=0`, `adsArmShakeAmplitude=0`, `adsArmShakeSpeed=0`
    - `particlesGunFire=-1002`（禁用贴脸致盲原点枪口焰）
    - `particlesBullet=5072`, `particlesBulletOut=5069`, `particlesBulletBlockHit=3090`, `particlesBulletMobHit=3091`
-4. **传奇数值与 200×200 RGBA 图标**：
-   - `quality_level=5`（传奇金品质）、高伤害/高射速/大弹匣/快换弹，用 Pillow 绘制高辨识度传奇武器图标作为 `.png_`。
+4. **传奇数值与 200×200 RGBA 图标**
+   - `quality_level=5` 表示传奇金品质。制作小尺寸清晰的专用 PNG，经资源中心导入，以实际图片 ID 配置 `ItemEdit.icon`。缩略图副本写入 `.png_`。图标和普通、空仓换弹按[整枪交付验收](./03_自定义枪械与3D枪械组件完全指南.md#十原生自定义枪械交付验收)回读。
 5. **写入前地图外备份 + 5 文件原子注册**：
    - 备份 `resourceList.data`、`ugc/scene/allocatedids.json`、`string/38_0.t`、`string/38_1.t` 到**地图目录之外**。
    - 调用 `gun_sdk.register_item_to_map(MAP_DIR, ..., folder_idx=119)`，拿到返回值中的 **运行时整数 `GUN_RUNTIME_ITEM_ID`**（如 `10000037`）！
@@ -107,12 +107,12 @@ for x in rl["resouceInfos"]:
    script_sdk.validate_lua_with_engine(lua_code)
    script_sdk.mount_world_script(
        MAP_DIR,
-       cid="c100000000000000000109951",
+       cid="c771590000000000000009951",
        display_name="传奇枪身能量粒子控制器",
        lua_code=lua_code,
        owner_uin=OWNER_UIN,
    )
-   script_sdk.verify_world_script_in_map(MAP_DIR, "c100000000000000000109951", "传奇枪身能量粒子控制器")
+   script_sdk.verify_world_script_in_map(MAP_DIR, "c771590000000000000009951", "传奇枪身能量粒子控制器")
    ```
 
 ---
@@ -123,7 +123,7 @@ for x in rl["resouceInfos"]:
    - 枪械 `.uprefab` 可解码、`desc.json -> dependIds` 覆盖全部 `s_*` 模型且不为空、`resourceList.data` 中枪械 `fSize` 与 `.script` `fSize` 与 `s_worldObject_edit` `fSize` 全部 100% 精确相等。
    - `allocatedids.json` 含新枪 `runtimeId`；`string/38_1.t` 含新枪中文名；`string/20_0.t` 含 `SCRIPT:<CID>?1`。
    - 地图目录内 **0 个 `.tmp` / `.bak` 残留文件**。
-2. **交付给用户的进图测试指引**：
-   - 进入目标地图 → 切换至玩法测试模式 → 打开 **背包 → 道具 → 自定义** 取出新枪（**切勿沿用快捷栏旧缓存实例**）。
+2. **进图测试指引**
+   - 记录进图测试由谁执行。用户选择自行实测时，交付离线结果后由用户操作。进入玩法测试模式，从 **背包 → 道具 → 自定义** 取新实例，优先使用空快捷栏位，核对背包和快捷栏图标。
    - 切换到该枪械快捷栏 → 观察枪身表面与枪管沿线是否**自动涌现弥漫的循环能量粒子 + 3D 自发光晶粒**；切换至空手/其他道具时粒子是否干净熄灭。
-   - 测试 **站立静止（零晃动）→ 右键开镜（镂空通透且居中对准准星）→ 连续射击（无贴脸致盲黄光）→ 换弹 → 冲刺奔跑** 全部闭环。
+   - 按任务范围核对站立、开镜、连射、普通换弹、空仓换弹和奔跑。测试换弹前准备对应的备弹。仅对观察到的客户端效果记录实测通过。

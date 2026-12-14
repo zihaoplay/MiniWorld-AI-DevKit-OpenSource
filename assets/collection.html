@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__　/　四阶藏品展柜</title><style>
+*{box-sizing:border-box} :root{color-scheme:dark;--muted:#95aabb;--paper:#faf7e9;--a:#ffdb91;--line:#ffffff1d;--metal:#f2d299;--mono:"Bahnschrift",sans-serif}
+body{margin:0;color:var(--paper);font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;background:#080e17;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;padding:0;background:none;border:0;display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;transition:color .18s,border-color .18s,background .18s}
+button:hover{color:#fff;background:#ffffff0c}button:focus-visible{outline:2px solid var(--a);outline-offset:-3px}button:disabled{opacity:.36;cursor:default}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:2040px;margin:auto;height:100dvh;min-height:670px;display:grid;grid-template-rows:clamp(66px,8.8vh,94px) 1fr auto;padding:0 clamp(20px,3.2vw,66px) clamp(12px,2.7vh,30px)}
+header,footer,.row,.spread,.group,.bar,.byline{display:flex;align-items:center}header,.spread,footer{justify-content:space-between}header{border-bottom:1px solid var(--line)}
+.group{gap:12px}.brand{font:600 clamp(23px,2.1vw,34px) STSong,"Noto Serif SC",serif;letter-spacing:.09em;color:#fae0b4}
+.logo{width:34px;height:34px;fill:#f3d399;stroke:none;margin-right:3px}
+.cap,.meta{font:500 11px var(--mono);letter-spacing:.19em}.cap{line-height:1.45;color:#d6b581}.meta{color:var(--muted)}
+.divider{height:24px;width:1px;background:#ded3bd42;margin:0 8px}
+.headbtn,.sound{height:36px;padding:0 16px;border:1px solid #ffffff29;border-radius:4px;font-size:13px;letter-spacing:.08em}
+.sound{width:38px;padding:0}
+.body{display:grid;grid-template-columns:minmax(0,1fr) clamp(294px,24vw,411px);min-height:0;border-bottom:1px solid var(--line)}
+aside{display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,3vh,34px) 0 clamp(16px,3vh,34px) clamp(20px,2.6vw,50px);border-left:1px solid var(--line)}
+#stage{min-width:0;overflow:hidden;position:relative;background:radial-gradient(ellipse at center,rgba(var(--light),.18) 0%,rgba(var(--light),.065) 46%,transparent 71%)}
+#stage:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#e1edf507 1px,transparent 1px),linear-gradient(#e1edf507 1px,transparent 1px);background-size:84px 84px;mask-image:radial-gradient(ellipse,#0007 34%,transparent 75%)}
+#rings{position:absolute;top:48%;left:50%;width:min(44%,49vh);aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #bdd3ff15;border-radius:50%;box-shadow:0 0 0 12px #ffffff02,0 0 0 13px #bbcce610,0 0 0 45px #bbdfff02,0 0 0 46px #d9ebff09}
+#rings:before,#rings:after{content:"";position:absolute;inset:-7%;border-radius:50%;background:repeating-conic-gradient(#deeeff2e 0deg .16deg,transparent .29deg 5deg);mask-image:radial-gradient(transparent 68.8%,black 69%)}#rings:after{transform:scale(.985);background:repeating-conic-gradient(#f9f1d535 0deg .26deg,transparent .31deg 45deg);mask-image:radial-gradient(transparent 66.4%,black 67%)}
+#viewport{position:absolute;inset:13% 0 16% 2.8%;touch-action:none;cursor:grab}
+#viewport:active{cursor:grabbing}canvas{width:100%;height:100%;display:block;filter:drop-shadow(0px 19px 16px #02081396)}
+#still{position:absolute;object-fit:contain;width:100%;height:100%;inset:0;pointer-events:none}
+.titlebox{position:absolute;left:0;top:5%;pointer-events:none}.byline{gap:13px}
+#title{font:800 clamp(34px,min(3.7vw,6.3vh),64px) "Noto Serif SC",STSong,serif;line-height:1.23;letter-spacing:.095em;margin:6px 0}
+#en{font:500 13px var(--mono);color:var(--a);letter-spacing:.24em}
+#n{color:var(--a);letter-spacing:.13em;font:500 13px var(--mono)}#category{color:#d4dde4;font-size:13px;letter-spacing:.12em}
+#reset{color:#aebecb;position:absolute;right:3%;top:5%;font-size:12px;padding:5px 9px}
+#help{position:absolute;right:4%;bottom:15%;color:#a2b4c5;letter-spacing:.07em;font-size:11px;pointer-events:none}
+.bar{position:absolute;bottom:5%;width:100%;gap:7px;justify-content:center}
+.bar button{height:clamp(33px,4.6vh,47px);border:1px solid #a9bcd837;border-radius:4px;min-width:72px;padding:0 clamp(10px,1.3vw,25px);font-size:13px;letter-spacing:.04em;color:#cfdae6;background:#101c2aaf}
+.bar button:hover,.bar button.active{color:#fff1c4;background:#38445299}
+.bar button:first-child{color:#1d1b19;background:var(--a);font-weight:bold}
+.bar button:first-child:hover{filter:brightness(1.1)}
+.chooser{margin:clamp(10px,2.1vh,25px) 0;display:grid;gap:clamp(6px,1vh,11px)}
+.tier{position:relative;display:grid;grid-template-columns:41% 1fr 16px;justify-items:start;height:clamp(58px,8.55vh,108px);background:linear-gradient(105deg,#17233290, #0f1724);border-radius:5px;border:1px solid #7b9cbc28;color:#d8e4eb;text-align:left;padding:4px 10px;gap:12px}
+.tier img{object-fit:contain;height:clamp(47px,7.3vh,95px);width:100%;filter:drop-shadow(0 4px 3px #0006)}.tier span{display:block}
+.tier.selected{border-color:var(--a);background:linear-gradient(105deg,rgba(var(--light),.19),rgba(var(--light),.06))}
+.tier.selected:after{content:"";height:38%;width:3px;background:var(--a);position:absolute;left:-1px}
+.tier.selected .dot{background:var(--a);transform:rotate(45deg);height:7px;width:7px}
+.tier .rank{font-size:12px;font-weight:600;letter-spacing:.17em;color:var(--t);margin-bottom:5px}
+.tier .name{font-size:clamp(14px,1.1vw,19px);letter-spacing:.07em;font-weight:600}
+aside .spread{font-size:14px;letter-spacing:.1em}#chain{color:var(--a);font-size:12px;gap:5px;padding:5px}
+#desc{line-height:1.78;color:#d7e1ec;font-size:clamp(13px,1vw,17px);min-height:3.55em;margin:0}#voice{color:#99afc3;display:flex;align-items:center;gap:8px;font-size:12px;margin-top:9px}#voice svg{color:var(--a)}
+.bottom{padding-top:clamp(10px,1.7vh,20px)}footer{margin-bottom:clamp(7px,1.5vh,18px)}
+#houses{display:grid;grid-template-columns:repeat(__COUNT__,1fr);gap:clamp(7px,1vw,17px)}
+.house{position:relative;display:block;min-width:0;text-align:center;height:clamp(86px,13.5vh,165px);border:1px solid #aac7fc20;border-radius:5px;overflow:hidden;background:#101a28}
+.house img{width:93%;height:68%;object-fit:contain;transition:transform .2s;display:block;margin:0 auto 3px;filter:drop-shadow(0px 5px 3px #040b13)}.house:hover img{transform:scale(1.07)}
+.house small{position:absolute;top:5px;left:9px;font:11px var(--mono);opacity:.58}.house b{font-size:13px;font-weight:500;letter-spacing:.14em}
+.house.selected{background:linear-gradient(160deg,rgba(var(--light),.24),rgba(var(--light),.05));border-color:var(--a);color:var(--a)}
+.house.selected:before{position:absolute;content:"";bottom:0;background:var(--a);height:2px;left:28%;right:28%}
+#quad{position:absolute;inset:max(21%,108px) 3% 4% 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;background:#08101bb5;min-height:0;font-size:14px;color:var(--t);padding:10px;gap:4px;min-width:0}
+.card.selected{border-color:var(--t);background:#ffffff07}
+.card img{width:94%;height:calc(100% - 28px);object-fit:contain;min-height:0}
+[hidden]{display:none!important}#status{position:absolute;bottom:15%;font-size:12px;color:var(--a);left:3%}
+@media(max-width:960px){.meta.hide,.cap,.divider{display:none}.body{grid-template-columns:1fr 260px}.bar{gap:4px}.bar button{min-width:56px;padding:0 9px;gap:4px}.bar svg{width:15px}.tier{gap:5px;padding:4px 8px}.toolbar{gap:6px}}
+@media(max-width:760px){main{height:auto;min-height:100dvh;padding:0 14px 20px;grid-template-rows:60px auto auto}.body{display:block}#stage{height:clamp(355px,68vw,490px)}.brand{font-size:20px}.logo{width:26px}.group{gap:7px}.headbtn{font-size:12px;padding:0 10px}.meta{font-size:10px;letter-spacing:.06em}.sound{width:34px}
+aside{border:none;border-top:1px solid var(--line);padding:11px 0 17px}.chooser{grid-template-columns:1fr 1fr;margin:9px 0 12px}.tier{height:66px;padding:4px 6px;gap:4px;grid-template-columns:39% 1fr 8px}.tier .name{font-size:13px}.tier img{height:46px}.tier .rank{font-size:11px}
+#desc{min-height:1em}#voice{margin-top:6px}#houses{grid-template-columns:repeat(4,1fr);gap:6px}.house{height:83px}.house img{height:54%}#title{font-size:31px}#en{font-size:11px}
+.bar{bottom:3%}.bar button{font-size:12px;padding:0 7px;min-width:0;flex:1}.bar svg{display:none}#viewport{inset:18% 1% 15%}#quad{top:24%;right:0;gap:5px}.card{font-size:12px;padding:6px}#help{font-size:10px;bottom:15%}.house small{left:5px;font-size:10px}#reset{right:0}#status{left:0;font-size:10px}footer .meta:nth-child(2){display:none}footer .meta{letter-spacing:.08em}}
+</style></head><body>
+<main>
+<header><div class="group"><svg viewBox="0 0 36 36" class="logo"><path d="M18 0l16 7-16 7L2 7zM1 10l15 7v17L7 27zm34 0L20 17v17l9-7z"/></svg><span class="brand">__TITLE__</span><span class="divider"></span><span class="cap">MODEL<br>GALLERY</span></div><div class="group toolbar"><span class="meta hide">VOL. 01　/　__TOTAL__ SKINS</span><span class="divider"></span><button id="sound" class="sound" aria-label="声音"></button><button id="compare" class="headbtn"></button></div></header>
+<section class="body">
+<div id="stage"><div id="rings"></div><div id="viewport"><img id="still" alt="模型渲染"><canvas id="gpu"></canvas></div>
+<div class="titlebox"><div class="byline"><span id="n"></span><span id="category"></span></div><div class="byline"><h1 id="title"></h1><span id="en"></span></div></div>
+<button id="reset"></button><div id="help">拖动旋转　/　滚轮缩放</div><span id="status"></span><nav class="bar" id="bar"></nav><div id="quad" hidden></div></div>
+<aside><div class="spread"><b>皮肤阶位</b><button id="chain"></button></div><nav id="tiers" class="chooser"></nav><p id="desc"></p><div id="voice"></div></aside></section>
+<section class="bottom"><footer><span class="meta">藏品目录　 /　 COLLECTION</span><span class="meta">← → 切换系列　　 1 – 4 切换皮肤　　 空格试听</span><span class="meta">本地模型预览</span></footer><nav id="houses"></nav></section>
+</main><script id="data" type="application/json">__PAYLOAD__</script><script>__CODE__</script></body></html>

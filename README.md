@@ -10,12 +10,13 @@
 
 ## 核心特性
 
-1. **完整离线二进制定制 SDK（`sdk/`）**
+1. **完整离线二进制定制 SDK（`sdk/` + `tools/`）**
    - 内置 `MiniBinV2` 严格 `0..10` 内联编解码器、ZipCrypto 读写器与 8 份实机提取并脱敏的 `.uprefab` 协议模板；
-   - 支持 **自定义 3D 枪械（4 槽模块化配件 + 100% 物理镂空 + `lens` 双态光学镀膜 + `scopeXPic` 定制准星 + 手枪单手 `10221x` 校轴 + 7 口径子弹）**、**4 类自定义道具**、**自定义 3D 生物**、**3.0 UI/世界 Lua `.script` 挂载闭环**、**离线 UI（`project.proj`）与建筑蓝图**。
+   - 支持 **自定义 3D 枪械（默认 2 件套一体化枪体 [含 `d_mag1` 动骨弹匣] + 独立 `lens` 双态光学镀膜瞄镜，亦兼容 5 件套 DIY 拆件 + `scopeXPic` 定制准星 + 手枪单手 `10221x` 校轴 + 7 口径子弹 + 几何与截图像素级 ADS 校准 `calibrate_ads.py`）**、**4 类自定义道具**、**自定义 3D 生物**、**3.0 UI/世界 Lua `.script` 挂载闭环**、**离线 UI（`project.proj`）与原生 `m0` 地形施工/事务回读/窗口走查（`terrain_*.py`、`mw_terrain.py`、`mw_build_review.py`、`mw_game_window.py`、`player_pos_sdk.py`）**；
+   - 内置 **批量资产与 FBX 工业化 QA 工具链（`mw_assets.py`、`mw_items.py`、`audit_fbx.py`、`surface_finish.py`、`curved_mesh.py`、`pack_collection.py` 离线 Three.js 四档展柜）**。
 2. **六大混合向量知识库与索引数据库（`databases/`，开箱即带全部预构建索引与 `.bin` 向量库）**
    - **`api_kb`**：889 个原子知识块（579 API + 94 枚举 + 169 事件 + 指南），`2048` 维双向量（意图向量 + 全文向量）+ Okapi BM25 混合检索；
-   - **`exp_kb`**：32 条实战深坑经验库（`MiniBinV2`、`FairyGUI alpha` 继承、手枪动作槽、双态 `lens`、商店审核规避等）；
+   - **`exp_kb`**：47 条实战深坑经验库（`MiniBinV2`、`FairyGUI alpha` 继承、默认 2 件套造枪架构、手枪动作槽、双态 `lens` 与空心环排查、原生地形掩码与事务施工、低面曲面法线精修、批量导入配对、商店审核规避等）；
    - **`lite_kb`**：零外部密钥、纯本地极速检索 API / 经验 / **2,609 条官方粒子 ID**；
    - **`asset_kbs`**：官方 **567 种生物 (`mob`) + 3,909 种道具 (`item`) + 2,063 张 UI 图片 (`ui`) + 3,414 种方块 (`block`)** 的 `2048` 维多模态向量库与结构化索引。
    - **离线友好**：未配置密钥时自动降级为 **本地 BM25 / 关键词离线检索**，零报错可用；填入用户自己的火山方舟 `ARK_API_KEY` 即可开启完整 **2048 维语义/图文检索**。
@@ -80,11 +81,12 @@ MiniWorld-AI-DevKit-OpenSource/
 ├── SKILL.md                    # 跨宿主 AI Agent 技能总纲
 ├── agents/openai.yaml          # Codex 技能元数据
 ├── install_skills.py           # 多宿主一键安装脚本
-├── tools/                      # mw_cli.py (统一CLI) & mw_pkg_tool.py (.pkg解包)
-├── sdk/                        # 核心离线编解码 SDK + 8 份脱敏 .uprefab 模板
-├── databases/                  # 脱敏完整向量库 & BM25/JSON 知识库 (kb_config.json 需自配)
-├── scripts/                    # Blender 5.2 3D枪械镀膜/准星/商店封面展示图生成管线
-└── references/                 # 10 份全套技术参考手册 (01~08 + 传奇粒子枪 + FBX规格)
+├── tools/                      # mw_cli.py / mw_terrain.py / mw_build_review.py / mw_game_window.py / mw_assets.py / mw_items.py / calibrate_ads.py / mw_pkg_tool.py
+├── sdk/                        # 核心离线编解码 SDK + 原生地形 7 模块 + player_pos_sdk + 8 份脱敏 .uprefab 模板
+├── databases/                  # 脱敏完整向量库 (47条经验双2048维+889 API+4类资产) & BM25 索引
+├── scripts/                    # Blender 5.2 3D枪械镀膜/曲面精修/FBX回读/准星/商店封面/离线展柜管线
+├── assets/                     # 离线单文件 Three.js 四档展柜模板 (collection.html / collection.js)
+└── references/                 # 15 份全套技术参考手册 (01~08 + 传奇粒子枪 + FBX规格 + 地形走查 + 曲面精修 + ADS标定 + 角色位置 + 成套工具)
 ```
 
 ---
